@@ -2,6 +2,10 @@ from urllib.parse import urlparse
 
 import requests
 from flask import current_app
+from sqlalchemy.exc import SQLAlchemyError
+
+from extensions import db
+from models import PaymentAttempt, Product, StockMovement
 
 
 class FedaPayError(Exception):
@@ -51,7 +55,7 @@ def fedapay_request(method, path, payload=None):
     return result
 
 
-def create_payment_link(order, user, callback_url):
+def create_payment(order, user, callback_url):
     names = user.name.strip().split(maxsplit=1)
     customer = {"email": user.email}
     if names:
@@ -88,4 +92,68 @@ def create_payment_link(order, user, callback_url):
         )
     ):
         raise FedaPayError("FedaPay n'a pas retourné de lien de paiement valide")
+    return payment_url, str(transaction_id)
+
+
+def create_payment_link(order, user, callback_url):
+    payment_url, _transaction_id = create_payment(order, user, callback_url)
     return payment_url
+
+
+def verify_and_apply_payment(order):
+    attempt = PaymentAttempt.query.filter_by(order_id=order.id).first()
+    if not attempt or attempt.provider != "fedapay":
+        raise FedaPayError("Aucune transaction FedaPay associée à cette commande")
+
+    transaction = fedapay_request("GET", f"/transactions/{attempt.transaction_id}")
+    if str(transaction.get("id", "")) != attempt.transaction_id:
+        raise FedaPayError("La référence de transaction FedaPay ne correspond pas")
+
+    metadata = transaction.get("custom_metadata") or transaction.get("metadata") or {}
+    try:
+        amount = int(transaction.get("amount"))
+    except (TypeError, ValueError):
+        amount = -1
+    if (
+        not isinstance(metadata, dict)
+        or str(metadata.get("order_id", "")) != str(order.id)
+        or amount != int(order.total)
+    ):
+        raise FedaPayError("Les informations FedaPay ne correspondent pas à la commande")
+
+    status = str(transaction.get("status", "")).lower()
+    if status == "approved" and order.status == "paiement_en_attente":
+        products = [
+            (item, db.session.get(Product, item.product_id))
+            for item in order.items
+        ]
+        if any(product is None or product.stock < item.quantity for item, product in products):
+            order.status = "paiement_a_verifier"
+            attempt.status = "approved"
+            db.session.commit()
+            return "paiement_a_verifier"
+        try:
+            for item, product in products:
+                product.stock -= item.quantity
+                db.session.add(
+                    StockMovement(
+                        product=product,
+                        change=-item.quantity,
+                        reason=f"Commande #{order.id}",
+                    )
+                )
+            order.status = "payee"
+            attempt.status = "approved"
+            db.session.commit()
+        except SQLAlchemyError:
+            db.session.rollback()
+            raise FedaPayError("Le paiement est confirmé, mais la commande doit être vérifiée")
+        return "payee"
+
+    if status in {"canceled", "declined"} and order.status == "paiement_en_attente":
+        order.status = "paiement_echoue"
+        attempt.status = status
+        db.session.commit()
+        return "paiement_echoue"
+
+    return order.status

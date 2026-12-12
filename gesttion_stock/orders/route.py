@@ -1,11 +1,11 @@
 from decimal import Decimal, ROUND_HALF_UP
 
-from flask import render_template, request, redirect, url_for, flash, session
+from flask import current_app, render_template, request, redirect, url_for, flash, session
 from flask_login import login_required, current_user
 from sqlalchemy.exc import SQLAlchemyError
 from extensions import db
-from models import Product, Order, OrderItem, StockMovement, ROLE_CLIENT
-from .payment import FedaPayError, create_payment_link, fedapay_request
+from models import Product, Order, OrderItem, PaymentAttempt, ROLE_CLIENT
+from .payment import FedaPayError, create_payment, verify_and_apply_payment
 
 from . import orders_bp
 
@@ -122,11 +122,27 @@ def checkout():
         _external=True,
     )
     try:
-        payment_url = create_payment_link(order, current_user, callback_url)
+        payment_url, transaction_id = create_payment(order, current_user, callback_url)
+        db.session.add(
+            PaymentAttempt(
+                order_id=order.id,
+                provider="fedapay",
+                transaction_id=transaction_id,
+            )
+        )
+        db.session.commit()
     except FedaPayError as error:
+        db.session.rollback()
         order.status = "paiement_echoue"
         db.session.commit()
         flash(f"Impossible d'initialiser le paiement : {error}", "danger")
+        return redirect(url_for("orders.view_cart"))
+    except SQLAlchemyError:
+        db.session.rollback()
+        current_app.logger.exception("Échec d'enregistrement du paiement de commande")
+        order.status = "paiement_echoue"
+        db.session.commit()
+        flash("Impossible d'enregistrer le paiement", "danger")
         return redirect(url_for("orders.view_cart"))
 
     save_cart({})
@@ -141,71 +157,30 @@ def payment_callback(order_id):
         user_id=current_user.id,
     ).first_or_404()
     transaction_id = request.args.get("id") or request.args.get("transaction_id")
-    if not transaction_id or not transaction_id.isdigit():
+    attempt = PaymentAttempt.query.filter_by(order_id=order.id).first()
+    if not transaction_id or not transaction_id.isdigit() or not attempt:
         flash("Référence de paiement manquante. Votre commande reste en attente.", "warning")
+        return redirect(url_for("orders.my_orders"))
+    if transaction_id != attempt.transaction_id:
+        flash("La référence de paiement ne correspond pas à cette commande.", "danger")
         return redirect(url_for("orders.my_orders"))
 
     try:
-        transaction = fedapay_request("GET", f"/transactions/{transaction_id}")
+        status = verify_and_apply_payment(order)
     except FedaPayError as error:
         flash(f"Impossible de vérifier le paiement : {error}", "danger")
         return redirect(url_for("orders.my_orders"))
-
-    metadata = transaction.get("custom_metadata") or transaction.get("metadata") or {}
-    try:
-        transaction_amount = int(transaction.get("amount"))
-    except (TypeError, ValueError):
-        transaction_amount = -1
-    if (
-        # Ne pas se fier au seul retour navigateur : l'API doit confirmer commande et montant.
-        not isinstance(metadata, dict)
-        or str(metadata.get("order_id", "")) != str(order.id)
-        or transaction_amount != int(order.total)
-    ):
-        flash("Les informations de paiement ne correspondent pas à la commande.", "danger")
-        return redirect(url_for("orders.my_orders"))
-
-    status = str(transaction.get("status", "")).lower()
-    if status == "approved" and order.status == "paiement_en_attente":
-        # Le statut empêche un rappel répété de déduire le stock une seconde fois.
-        order_items = order.items
-        products = [(item, db.session.get(Product, item.product_id)) for item in order_items]
-        if any(product is None or product.stock < item.quantity for item, product in products):
-            order.status = "paiement_a_verifier"
-            db.session.commit()
-            flash(
-                "Paiement confirmé, mais le stock doit être vérifié par notre équipe.",
-                "warning",
-            )
-            return redirect(url_for("orders.my_orders"))
-        try:
-            for item, product in products:
-                product.stock -= item.quantity
-                db.session.add(
-                    StockMovement(
-                        product=product,
-                        change=-item.quantity,
-                        reason=f"Commande #{order.id}",
-                    )
-                )
-            order.status = "payee"
-            db.session.commit()
-        except SQLAlchemyError:
-            db.session.rollback()
-            flash(
-                "Paiement confirmé, mais la commande nécessite une vérification.",
-                "warning",
-            )
-            return redirect(url_for("orders.my_orders"))
+    if status == "payee":
         flash("Paiement confirmé, merci pour votre commande !", "success")
-    elif status in {"canceled", "declined"} and order.status == "paiement_en_attente":
-        order.status = "paiement_echoue"
-        db.session.commit()
+    elif status == "paiement_echoue":
         flash("Le paiement a été annulé ou refusé.", "warning")
-    elif status == "approved":
-        flash("Ce paiement a déjà été pris en compte.", "info")
+    elif status == "paiement_a_verifier":
+        flash(
+            "Paiement confirmé, mais le stock doit être vérifié par notre équipe.",
+            "warning",
+        )
     else:
-        flash("Le paiement est toujours en attente de confirmation.", "info")
+        flash("Le paiement est toujours en attente ou a déjà été traité.", "info")
     return redirect(url_for("orders.my_orders"))
 
 

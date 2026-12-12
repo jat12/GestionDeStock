@@ -24,3 +24,4 @@ class Config:
     FEDAPAY_ENVIRONMENT = os.environ.get("FEDAPAY_ENVIRONMENT", "sandbox")
     ADMIN_EMAIL = os.environ.get("ADMIN_EMAIL", "admin@local")
     ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "")
+    MOBILE_TOKEN_TTL_HOURS = 12

@@ -3,6 +3,7 @@ import secrets
 from flask import Flask, abort, render_template, request, session
 
 from admin import admin_bp
+from api import mobile_api_bp
 from auth import auth_bp
 from commands import init_db
 from config import Config
@@ -24,7 +25,7 @@ def create_app():
         if request.method not in {"POST", "PUT", "PATCH", "DELETE"}:
             return None
         # Meta ne fournit pas de session CSRF ; la route webhook valide sa signature HMAC.
-        if request.path == "/whatsapp/webhook":
+        if request.path == "/whatsapp/webhook" or request.path.startswith("/api/v1/"):
             return None
         session_token = session.get("csrf_token")
         supplied_token = request.form.get("csrf_token") or request.headers.get("X-CSRF-Token")
@@ -50,6 +51,7 @@ def create_app():
     app.register_blueprint(orders_bp)
     app.register_blueprint(admin_bp)
     app.register_blueprint(whatsapp_bp)
+    app.register_blueprint(mobile_api_bp)
 
     app.cli.add_command(init_db)
     app.cli.add_command(whatsapp_demo)

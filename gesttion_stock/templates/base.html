@@ -7,9 +7,12 @@
   <style>
     * { box-sizing: border-box; }
     body { margin:0; font-family: Arial, sans-serif; background:#f8fafc; color:#0f172a; }
-    nav { display:flex; gap:16px; align-items:center; flex-wrap:wrap; padding:14px 22px; background:#0f172a; }
-    nav a { color:#e2e8f0; text-decoration:none; font-size:14px; }
-    nav a:hover { color:#4ade80; }
+    nav { display:flex; gap:18px; align-items:center; flex-wrap:wrap; min-height:62px; padding:12px max(22px,calc((100vw - 1180px)/2)); background:#0f172a; }
+    nav a { color:#cbd5e1; text-decoration:none; font-size:14px; transition:color .15s ease; }
+    nav a:hover, nav a[aria-current="page"] { color:#4ade80; }
+    nav .nav-brand { margin-right:auto; color:#f8fafc; font-size:16px; font-weight:700; letter-spacing:-.02em; }
+    nav .nav-logout { color:#e2e8f0; font-size:14px; }
+    nav .nav-logout:hover { color:#4ade80; }
     .container { max-width:1180px; margin:0 auto; padding:28px 20px; }
     .flash { list-style:none; padding:0; margin:0 0 18px; }
     .flash li { padding:10px 14px; border-radius:8px; background:#e0f2fe; margin-bottom:8px; }
@@ -22,24 +25,27 @@
   </style>
 </head>
 <body>
-<nav>
-  <a href="{{ url_for('index') }}">Accueil</a>
-  <a href="{{ url_for('products.list_products') }}">Produits</a>
-  <a href="{{ url_for('orders.view_cart') }}">Panier</a>
-  <a href="{{ url_for('orders.my_orders') }}">Commandes</a>
+<nav aria-label="Navigation principale">
+  <a class="nav-brand" href="{{ url_for('index') }}">Gestion Stock</a>
   {% if current_user.is_authenticated %}
+    <a href="{{ url_for('index') }}" {% if request.endpoint == 'index' %}aria-current="page"{% endif %}>Accueil</a>
+    <a href="{{ url_for('products.list_products') }}" {% if request.endpoint == 'products.list_products' %}aria-current="page"{% endif %}>Produits</a>
+    <a href="{{ url_for('orders.view_cart') }}" {% if request.endpoint == 'orders.view_cart' %}aria-current="page"{% endif %}>Panier</a>
+    <a href="{{ url_for('orders.my_orders') }}" {% if request.endpoint == 'orders.my_orders' %}aria-current="page"{% endif %}>Commandes</a>
     {% if current_user.role in ["admin", "vendeur"] %}
-      <a href="{{ url_for('whatsapp_agent.dashboard') }}">SAV WhatsApp</a>
+      <a href="{{ url_for('products.movements') }}" {% if request.endpoint == 'products.movements' %}aria-current="page"{% endif %}>Mouvements</a>
+      <a href="{{ url_for('whatsapp_agent.dashboard') }}" {% if request.endpoint == 'whatsapp_agent.dashboard' %}aria-current="page"{% endif %}>SAV WhatsApp</a>
     {% endif %}
     {% if current_user.role == "admin" %}
-      <a href="{{ url_for('admin.list_users') }}">Admin</a>
+      <a href="{{ url_for('admin.list_users') }}" {% if request.endpoint == 'admin.list_users' %}aria-current="page"{% endif %}>Administration</a>
     {% endif %}
     <form method="post" action="{{ url_for('auth.logout') }}" style="display:inline;">
       <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-      <button type="submit" style="margin:0;padding:0;border:0;background:none;color:#e2e8f0;cursor:pointer;">Déconnexion ({{ current_user.name }})</button>
+      <button class="nav-logout" type="submit" style="margin:0;padding:0;border:0;background:none;cursor:pointer;">Déconnexion</button>
     </form>
   {% else %}
-    <a href="{{ url_for('auth.login') }}">Connexion</a>
+    <a href="{{ url_for('auth.login') }}" {% if request.endpoint == 'auth.login' %}aria-current="page"{% endif %}>Connexion</a>
+    <a href="{{ url_for('auth.register') }}" {% if request.endpoint == 'auth.register' %}aria-current="page"{% endif %}>Créer un compte</a>
   {% endif %}
 </nav>
 <main class="container">

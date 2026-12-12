@@ -65,6 +65,35 @@ class Order(db.Model):
 
     user = db.relationship("User", back_populates="orders")
     items = db.relationship("OrderItem", back_populates="order", lazy=True)
+    payment_attempt = db.relationship(
+        "PaymentAttempt",
+        back_populates="order",
+        uselist=False,
+        cascade="all, delete-orphan",
+    )
+
+
+class MobileSession(db.Model):
+    __tablename__ = "mobile_sessions"
+
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False, index=True)
+    token_hash = db.Column(db.String(64), unique=True, nullable=False)
+    expires_at = db.Column(db.DateTime, nullable=False, index=True)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
+
+
+class PaymentAttempt(db.Model):
+    __tablename__ = "payment_attempts"
+
+    id = db.Column(db.Integer, primary_key=True)
+    order_id = db.Column(db.Integer, db.ForeignKey("orders.id"), unique=True, nullable=False)
+    provider = db.Column(db.String(30), nullable=False, default="fedapay")
+    transaction_id = db.Column(db.String(100), unique=True, nullable=False)
+    status = db.Column(db.String(30), nullable=False, default="pending")
+    created_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
+
+    order = db.relationship("Order", back_populates="payment_attempt")
 
 
 class OrderItem(db.Model):
