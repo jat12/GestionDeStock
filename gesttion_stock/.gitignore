@@ -4,3 +4,13 @@ __pycache__/
 .env
 *.db
 .pytest_cache/
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+/mobile/build/
+mobile/android/local.properties
+mobile/ios/Flutter/Generated.xcconfig
+mobile/ios/Flutter/flutter_export_environment.sh
+mobile/ios/Flutter/ephemeral/
+mobile/ios/Pods/
+mobile/ios/.symlinks/
