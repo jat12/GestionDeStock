@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Inscription</h2>
+<form method="post">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <label>Nom</label>
+  <input type="text" name="name" required>
+  <label>Email</label>
+  <input type="email" name="email" required>
+  <label>Mot de passe</label>
+  <input type="password" name="password" required>
+  <button type="submit">S’inscrire</button>
+</form>
+<a href="{{ url_for('auth.login') }}">Déjà inscrit ? Connexion</a>
+{% endblock %}

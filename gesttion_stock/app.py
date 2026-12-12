@@ -1,0 +1,67 @@
+import secrets
+
+from flask import Flask, abort, render_template, request, session
+
+from admin import admin_bp
+from auth import auth_bp
+from commands import init_db
+from config import Config
+from extensions import db, login_manager
+from models import User
+from orders import orders_bp
+from product import products_bp
+from whatsapp_agent import whatsapp_bp
+from whatsapp_agent.cli import whatsapp_demo, whatsapp_reset
+from whatsapp_agent.database import init_app as init_whatsapp_storage
+
+
+def create_app():
+    app = Flask(__name__)
+    app.config.from_object(Config)
+
+    @app.before_request
+    def protect_mutating_requests():
+        if request.method not in {"POST", "PUT", "PATCH", "DELETE"}:
+            return None
+        # Meta ne fournit pas de session CSRF ; la route webhook valide sa signature HMAC.
+        if request.path == "/whatsapp/webhook":
+            return None
+        session_token = session.get("csrf_token")
+        supplied_token = request.form.get("csrf_token") or request.headers.get("X-CSRF-Token")
+        if not session_token or not supplied_token or not secrets.compare_digest(session_token, supplied_token):
+            abort(400, "Jeton CSRF invalide ou absent")
+
+    @app.context_processor
+    def inject_csrf_token():
+        token = session.get("csrf_token")
+        if not token:
+            # Le même jeton est partagé par les formulaires rendus pendant cette session.
+            token = secrets.token_hex(32)
+            session["csrf_token"] = token
+        return {"csrf_token": token}
+
+    db.init_app(app)
+    login_manager.init_app(app)
+    login_manager.login_view = "auth.login"
+    init_whatsapp_storage(app)
+
+    app.register_blueprint(auth_bp)
+    app.register_blueprint(products_bp)
+    app.register_blueprint(orders_bp)
+    app.register_blueprint(admin_bp)
+    app.register_blueprint(whatsapp_bp)
+
+    app.cli.add_command(init_db)
+    app.cli.add_command(whatsapp_demo)
+    app.cli.add_command(whatsapp_reset)
+
+    @app.route("/")
+    def index():
+        return render_template("index.html")
+
+    return app
+
+
+@login_manager.user_loader
+def load_user(user_id):
+    return db.session.get(User, int(user_id))

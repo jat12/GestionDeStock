@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+
+{% block title %}Agent SAV WhatsApp{% endblock %}
+
+{% block content %}
+<style>
+  .sav-header { display:flex; justify-content:space-between; gap:16px; align-items:center; flex-wrap:wrap; margin-bottom:24px; }
+  .sav-header h1 { margin:0; font-size:28px; }
+  .sav-subtitle { color:#64748b; margin:6px 0 0; }
+  .sav-stats { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:14px; margin-bottom:22px; }
+  .stat-card { background:#fff; border:1px solid #e2e8f0; border-radius:14px; padding:18px; }
+  .stat-card strong { display:block; font-size:28px; color:#0f172a; }
+  .stat-card span { color:#64748b; font-size:14px; }
+  .filters { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:16px; }
+  .filters a { text-decoration:none; padding:8px 13px; border-radius:999px; background:#e2e8f0; color:#334155; font-size:14px; }
+  .filters a.active { background:#16a34a; color:white; }
+  .ticket-list { display:grid; gap:12px; }
+  .ticket-card { background:#fff; border:1px solid #e2e8f0; border-left:5px solid #94a3b8; border-radius:12px; padding:18px; }
+  .ticket-card.critique { border-left-color:#dc2626; }
+  .ticket-card.haute { border-left-color:#ea580c; }
+  .ticket-card.moyenne { border-left-color:#d97706; }
+  .ticket-card.faible { border-left-color:#16a34a; }
+  .ticket-top { display:flex; justify-content:space-between; gap:12px; align-items:flex-start; }
+  .ticket-title { font-weight:700; color:#0f172a; font-size:17px; }
+  .ticket-meta { color:#64748b; font-size:13px; margin-top:5px; }
+  .ticket-summary { margin:12px 0; color:#334155; line-height:1.5; }
+  .badges { display:flex; gap:7px; flex-wrap:wrap; }
+  .badge { display:inline-block; padding:4px 9px; border-radius:999px; font-size:12px; background:#f1f5f9; color:#334155; }
+  .badge.critique { background:#fee2e2; color:#991b1b; }
+  .badge.haute { background:#ffedd5; color:#9a3412; }
+  .badge.moyenne { background:#fef3c7; color:#92400e; }
+  .badge.ouvert { background:#dbeafe; color:#1e40af; }
+  .badge.en_cours { background:#ede9fe; color:#5b21b6; }
+  .badge.resolu { background:#dcfce7; color:#166534; }
+  .ticket-actions { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  .ticket-actions form { margin:0; }
+  .btn { border:0; border-radius:8px; padding:8px 12px; cursor:pointer; text-decoration:none; font-size:13px; display:inline-block; }
+  .btn-primary { background:#16a34a; color:white; }
+  .btn-light { background:#f1f5f9; color:#334155; }
+  .btn-danger { background:#fee2e2; color:#991b1b; }
+  .empty { padding:40px; text-align:center; color:#64748b; background:#fff; border-radius:12px; border:1px dashed #cbd5e1; }
+  @media (max-width:800px) { .sav-stats { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+</style>
+
+<div class="sav-header">
+  <div>
+    <h1>Clients en difficulté</h1>
+    <p class="sav-subtitle">Messages WhatsApp analysés automatiquement par l’agent SAV</p>
+  </div>
+</div>
+
+<div class="sav-stats">
+  <div class="stat-card"><strong>{{ stats.active or 0 }}</strong><span>Tickets actifs</span></div>
+  <div class="stat-card"><strong>{{ stats.critical or 0 }}</strong><span>Urgences</span></div>
+  <div class="stat-card"><strong>{{ stats.resolved or 0 }}</strong><span>Résolus</span></div>
+  <div class="stat-card"><strong>{{ stats.total or 0 }}</strong><span>Total tickets</span></div>
+</div>
+
+<div class="filters">
+  {% for value, label in [('actif','À traiter'), ('ouvert','Ouverts'), ('en_cours','En cours'), ('resolu','Résolus'), ('tous','Tous')] %}
+    <a href="{{ url_for('whatsapp_agent.dashboard', status=value) }}" class="{{ 'active' if status_filter == value else '' }}">{{ label }}</a>
+  {% endfor %}
+</div>
+
+<div class="ticket-list">
+  {% for ticket in tickets %}
+    <article class="ticket-card {{ ticket.severity }}">
+      <div class="ticket-top">
+        <div>
+          <div class="ticket-title">{{ ticket.customer_name or 'Client WhatsApp' }} · {{ ticket.phone }}</div>
+          <div class="ticket-meta">
+            Ticket #{{ ticket.id }} · {{ ticket.created_at }} · {{ ticket.message_count }} message(s)
+            {% if ticket.product_ref %} · Produit {{ ticket.product_ref }}{% endif %}
+          </div>
+        </div>
+        <div class="badges">
+          <span class="badge {{ ticket.severity }}">{{ ticket.severity|upper }}</span>
+          <span class="badge {{ ticket.status }}">{{ ticket.status|replace('_', ' ') }}</span>
+        </div>
+      </div>
+      <p class="ticket-summary">{{ ticket.summary }}</p>
+      <div class="badges" style="margin-bottom:14px;">
+        <span class="badge">{{ ticket.category|replace('_', ' ') }}</span>
+      </div>
+      <div class="ticket-actions">
+        <a class="btn btn-primary" href="{{ url_for('whatsapp_agent.client_detail', customer_id=ticket.customer_id) }}">Voir le client</a>
+        {% if ticket.status != 'resolu' %}
+          <form method="post" action="{{ url_for('whatsapp_agent.change_ticket_status', ticket_id=ticket.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <input type="hidden" name="status" value="resolu">
+            <button class="btn btn-light" type="submit">Marquer résolu</button>
+          </form>
+        {% else %}
+          <form method="post" action="{{ url_for('whatsapp_agent.change_ticket_status', ticket_id=ticket.id) }}">
+            <input type="hidden" name="status" value="ouvert">
+            <button class="btn btn-light" type="submit">Rouvrir</button>
+          </form>
+        {% endif %}
+      </div>
+    </article>
+  {% else %}
+    <div class="empty">Aucun client en difficulté pour ce filtre.</div>
+  {% endfor %}
+</div>
+{% endblock %}

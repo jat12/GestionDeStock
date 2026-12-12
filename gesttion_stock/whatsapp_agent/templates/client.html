@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+
+{% block title %}Client {{ customer.name or customer.phone }}{% endblock %}
+
+{% block content %}
+<style>
+  .client-grid { display:grid; grid-template-columns:1.4fr 1fr; gap:20px; }
+  .panel { background:#fff; border:1px solid #e2e8f0; border-radius:14px; padding:20px; }
+  .panel h2 { margin:0 0 16px; font-size:20px; }
+  .client-head { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:20px; }
+  .client-head h1 { margin:0; font-size:26px; }
+  .muted { color:#64748b; }
+  .message { padding:12px 14px; border-radius:12px; margin-bottom:10px; max-width:88%; line-height:1.45; white-space:pre-wrap; }
+  .message.inbound { background:#f1f5f9; margin-right:auto; }
+  .message.outbound { background:#dcfce7; margin-left:auto; }
+  .message-meta { font-size:12px; color:#64748b; margin-top:5px; }
+  .ticket { border:1px solid #e2e8f0; border-radius:10px; padding:13px; margin-bottom:12px; }
+  .ticket-head { display:flex; justify-content:space-between; gap:8px; margin-bottom:8px; }
+  .badge { display:inline-block; padding:4px 9px; border-radius:999px; font-size:12px; background:#f1f5f9; color:#334155; }
+  .badge.critique { background:#fee2e2; color:#991b1b; }
+  .badge.haute { background:#ffedd5; color:#9a3412; }
+  .badge.moyenne { background:#fef3c7; color:#92400e; }
+  .badge.ouvert { background:#dbeafe; color:#1e40af; }
+  .badge.en_cours { background:#ede9fe; color:#5b21b6; }
+  .badge.resolu { background:#dcfce7; color:#166534; }
+  .reply-box textarea { width:100%; min-height:110px; border:1px solid #cbd5e1; border-radius:10px; padding:12px; font:inherit; resize:vertical; box-sizing:border-box; }
+  .btn { border:0; border-radius:8px; padding:9px 13px; cursor:pointer; text-decoration:none; font-size:13px; display:inline-block; }
+  .btn-primary { background:#16a34a; color:white; }
+  .btn-light { background:#f1f5f9; color:#334155; }
+  .btn-row { display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; }
+  .back { text-decoration:none; color:#16a34a; }
+  @media (max-width:900px) { .client-grid { grid-template-columns:1fr; } }
+</style>
+
+<div class="client-head">
+  <div>
+    <a class="back" href="{{ url_for('whatsapp_agent.dashboard') }}">← Retour aux clients</a>
+    <h1>{{ customer.name or 'Client WhatsApp' }}</h1>
+    <div class="muted">{{ customer.phone }} · {{ customer.wa_id }}</div>
+  </div>
+</div>
+
+<div class="client-grid">
+  <section class="panel">
+    <h2>Conversation</h2>
+    {% for message in messages %}
+      <div class="message {{ message.direction }}">
+        {{ message.body }}
+        <div class="message-meta">
+          {{ message.received_at }}
+          {% if message.direction == 'inbound' %}
+            · {{ message.category|replace('_', ' ') }}
+            {% if message.is_issue %} · signalé{% endif %}
+          {% else %}
+            · réponse SAV
+          {% endif %}
+        </div>
+      </div>
+    {% else %}
+      <p class="muted">Aucun message enregistré.</p>
+    {% endfor %}
+  </section>
+
+  <aside>
+    <section class="panel" style="margin-bottom:16px;">
+      <h2>Tickets SAV</h2>
+      {% for ticket in tickets %}
+        <div class="ticket">
+          <div class="ticket-head">
+            <strong>#{{ ticket.id }} · {{ ticket.category|replace('_', ' ') }}</strong>
+            <span class="badge {{ ticket.status }}">{{ ticket.status|replace('_', ' ') }}</span>
+          </div>
+          <div class="muted" style="font-size:13px; margin-bottom:8px;">
+            Gravité : <span class="badge {{ ticket.severity }}">{{ ticket.severity }}</span>
+            {% if ticket.product_ref %} · Produit {{ ticket.product_ref }}{% endif %}
+          </div>
+          <div style="font-size:14px; line-height:1.45;">{{ ticket.summary }}</div>
+          {% if ticket.suggested_reply %}
+            <p class="muted" style="font-size:13px;">Suggestion : {{ ticket.suggested_reply }}</p>
+          {% endif %}
+          <div class="btn-row">
+            {% if ticket.status != 'resolu' %}
+              <form method="post" action="{{ url_for('whatsapp_agent.change_ticket_status', ticket_id=ticket.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <input type="hidden" name="status" value="resolu">
+                <button class="btn btn-light" type="submit">Résoudre</button>
+              </form>
+            {% else %}
+              <form method="post" action="{{ url_for('whatsapp_agent.change_ticket_status', ticket_id=ticket.id) }}">
+                <input type="hidden" name="status" value="ouvert">
+                <button class="btn btn-light" type="submit">Rouvrir</button>
+              </form>
+            {% endif %}
+          </div>
+        </div>
+      {% else %}
+        <p class="muted">Aucun ticket pour ce client.</p>
+      {% endfor %}
+    </section>
+
+    {% if tickets %}
+      <section class="panel reply-box">
+        <h2>Répondre sur WhatsApp</h2>
+        <form method="post" action="{{ url_for('whatsapp_agent.reply_to_ticket', ticket_id=tickets[0].id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <textarea name="body">{{ tickets[0].suggested_reply }}</textarea>
+          <div class="btn-row">
+            <button class="btn btn-primary" type="submit">Envoyer la réponse</button>
+          </div>
+        </form>
+      </section>
+    {% endif %}
+  </aside>
+</div>
+{% endblock %}

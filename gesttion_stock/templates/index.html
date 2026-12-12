@@ -1,0 +1,145 @@
+{% extends "base.html" %}
+{% block title %}Gestion Stock — Pilotez votre activité simplement{% endblock %}
+{% block content %}
+<style>
+  .landing { --green:#16845b; --green-dark:#106b49; --ink:#14251e; --muted:#60736a; }
+  .landing-hero {
+    position:relative; overflow:hidden; display:grid; grid-template-columns:1.05fr .95fr;
+    align-items:center; gap:36px; min-height:440px; padding:56px;
+    border:1px solid #dcebe3; border-radius:28px;
+    background:radial-gradient(ellipse at 82% 18%, #d4f1df 0, transparent 38%), linear-gradient(120deg,#f3fbf5,#e8f7ed);
+  }
+  .hero-copy { position:relative; z-index:1; }
+  .eyebrow { display:inline-flex; align-items:center; gap:8px; color:var(--green-dark); font-size:13px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; }
+  .eyebrow::before { width:8px; height:8px; border-radius:50%; background:#36a878; content:""; }
+  .hero-copy h1 { max-width:620px; margin:18px 0; color:var(--ink); font-size:clamp(38px,5vw,62px); line-height:1.05; letter-spacing:-.045em; }
+  .hero-copy h1 span { color:var(--green); }
+  .hero-copy p { max-width:520px; margin:0; color:var(--muted); font-size:17px; line-height:1.75; }
+  .hero-actions { display:flex; flex-wrap:wrap; gap:12px; margin-top:28px; }
+  .landing .button { display:inline-flex; justify-content:center; align-items:center; min-height:48px; padding:0 20px; border:1px solid transparent; border-radius:12px; font-size:14px; font-weight:700; text-decoration:none; transition:transform .18s ease, box-shadow .18s ease; }
+  .landing .button:hover { transform:translateY(-2px); }
+  .landing .button-primary { background:var(--green); color:#fff; box-shadow:0 8px 18px #16845b2b; }
+  .landing .button-primary:hover { background:var(--green-dark); }
+  .landing .button-secondary { border-color:#cfe2d6; background:#ffffffb8; color:var(--ink); }
+  .hero-visual { position:relative; display:grid; place-items:center; min-height:310px; }
+  .visual-orbit { position:absolute; width:min(340px,90%); aspect-ratio:1; border:1px solid #b9ddc7; border-radius:50%; }
+  .visual-orbit::before,.visual-orbit::after { position:absolute; border:1px solid #c8e5d1; border-radius:50%; content:""; }
+  .visual-orbit::before { inset:26px; }
+  .visual-orbit::after { inset:54px; }
+  .inventory-card { position:relative; z-index:1; width:min(330px,90%); padding:22px; border:1px solid #e1ece5; border-radius:20px; background:#fff; box-shadow:0 24px 60px #234d3620; transform:rotate(-2deg); }
+  .inventory-top { display:flex; justify-content:space-between; align-items:center; padding-bottom:18px; border-bottom:1px solid #edf2ee; }
+  .inventory-label { color:#718279; font-size:12px; }
+  .inventory-title { margin-top:4px; color:var(--ink); font-size:17px; font-weight:700; }
+  .inventory-icon { display:grid; width:42px; height:42px; place-items:center; border-radius:13px; background:#e9f7ee; color:var(--green); }
+  .inventory-row { display:flex; align-items:center; gap:12px; padding-top:17px; }
+  .item-icon { display:grid; width:40px; height:40px; place-items:center; border-radius:12px; background:#f3f7f4; color:#5b7466; }
+  .item-info { flex:1; }
+  .item-name { color:var(--ink); font-size:13px; font-weight:700; }
+  .item-sku { margin-top:4px; color:#819087; font-size:11px; }
+  .item-stock { color:var(--green-dark); font-size:12px; font-weight:700; }
+  .status-pill { position:absolute; right:-20px; bottom:22px; display:flex; align-items:center; gap:9px; padding:12px 15px; border:1px solid #e1ece5; border-radius:13px; background:#fff; color:var(--ink); font-size:12px; font-weight:700; box-shadow:0 12px 30px #234d3617; }
+  .status-dot { width:8px; height:8px; border-radius:50%; background:#39ae75; box-shadow:0 0 0 4px #e6f7ed; }
+  .section-heading { margin:54px 0 20px; text-align:center; }
+  .section-heading h2 { margin:0; color:var(--ink); font-size:28px; letter-spacing:-.03em; }
+  .section-heading p { margin:9px 0 0; color:var(--muted); font-size:15px; }
+  .feature-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px; }
+  .feature-card { padding:24px; border:1px solid #e5ede8; border-radius:18px; background:#fff; }
+  .feature-icon { display:grid; width:44px; height:44px; place-items:center; border-radius:14px; background:#edf8f1; color:var(--green); }
+  .feature-card h3 { margin:17px 0 8px; color:var(--ink); font-size:16px; }
+  .feature-card p { margin:0; color:var(--muted); font-size:14px; line-height:1.65; }
+  .landing-cta { display:flex; justify-content:space-between; align-items:center; gap:22px; margin-top:28px; padding:26px 30px; border-radius:18px; background:#142c22; color:#fff; }
+  .landing-cta h2 { margin:0; font-size:20px; }
+  .landing-cta p { margin:7px 0 0; color:#c2d5ca; font-size:14px; }
+  .landing-cta .button { flex-shrink:0; background:#fff; color:#145f43; }
+  @media (max-width:800px) {
+    .landing-hero { grid-template-columns:1fr; gap:8px; padding:38px 28px 20px; }
+    .hero-visual { min-height:290px; }
+    .feature-grid { grid-template-columns:1fr; }
+  }
+  @media (max-width:520px) {
+    .landing-hero { padding:30px 21px 12px; border-radius:20px; }
+    .hero-copy p { font-size:15px; }
+    .hero-actions { flex-direction:column; }
+    .landing .button { width:100%; }
+    .status-pill { right:-8px; }
+    .landing-cta { align-items:stretch; flex-direction:column; padding:23px; }
+  }
+</style>
+
+<div class="landing">
+  <section class="landing-hero">
+    <div class="hero-copy">
+      <span class="eyebrow">Une gestion plus simple</span>
+      <h1>Votre stock, <span>sous contrôle.</span></h1>
+      <p>Produits, commandes et suivi des stocks réunis dans un espace clair. Gagnez du temps et gardez une vision précise de votre activité.</p>
+      <div class="hero-actions">
+        {% if current_user.is_authenticated %}
+          <a class="button button-primary" href="{{ url_for('products.list_products') }}">Accéder aux produits <span aria-hidden="true">&nbsp;→</span></a>
+          <a class="button button-secondary" href="{{ url_for('orders.my_orders') }}">Voir les commandes</a>
+        {% else %}
+          <a class="button button-primary" href="{{ url_for('auth.register') }}">Créer mon compte <span aria-hidden="true">&nbsp;→</span></a>
+          <a class="button button-secondary" href="{{ url_for('auth.login') }}">Déjà inscrit ? Se connecter</a>
+        {% endif %}
+      </div>
+    </div>
+    <div class="hero-visual" aria-hidden="true">
+      <div class="visual-orbit"></div>
+      <div class="inventory-card">
+        <div class="inventory-top">
+          <div><div class="inventory-label">APERÇU DU STOCK</div><div class="inventory-title">Inventaire produits</div></div>
+          <div class="inventory-icon">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 12 9 5 9-5"/><path d="m3 16 9 5 9-5"/></svg>
+          </div>
+        </div>
+        <div class="inventory-row">
+          <div class="item-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3Z"/><path d="m4.5 7.8 7.5 4.4 7.5-4.4M12 12.2V21"/></svg></div>
+          <div class="item-info"><div class="item-name">Produits suivis</div><div class="item-sku">Références centralisées</div></div>
+          <span class="item-stock">À jour</span>
+        </div>
+        <div class="inventory-row">
+          <div class="item-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V5m0 14h16"/><path d="m7 15 4-4 3 2 5-6"/></svg></div>
+          <div class="item-info"><div class="item-name">Mouvements tracés</div><div class="item-sku">Historique accessible</div></div>
+          <span class="item-stock">Suivi</span>
+        </div>
+      </div>
+      <div class="status-pill"><span class="status-dot"></span>Votre activité en un coup d’œil</div>
+    </div>
+  </section>
+
+  <section aria-labelledby="features-title">
+    <div class="section-heading">
+      <h2 id="features-title">Tout ce qu’il faut, au même endroit</h2>
+      <p>Des outils essentiels pour piloter votre activité au quotidien.</p>
+    </div>
+    <div class="feature-grid">
+      <article class="feature-card">
+        <div class="feature-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 12 9 5 9-5M3 16l9 5 9-5"/></svg></div>
+        <h3>Inventaire centralisé</h3>
+        <p>Retrouvez vos produits, leurs prix et les quantités disponibles dans une liste facile à consulter.</p>
+      </article>
+      <article class="feature-card">
+        <div class="feature-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13"/><path d="M3 6h.01M3 12h.01M3 18h.01"/></svg></div>
+        <h3>Commandes suivies</h3>
+        <p>Consultez les commandes et les articles associés depuis un espace unique.</p>
+      </article>
+      <article class="feature-card">
+        <div class="feature-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8A8.5 8.5 0 0 1 8.7 3.9a8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8v.5Z"/></svg></div>
+        <h3>Suivi SAV WhatsApp</h3>
+        <p>Centralisez les demandes clients et suivez leur traitement, avec un accès réservé à l’équipe.</p>
+      </article>
+    </div>
+  </section>
+
+  <section class="landing-cta">
+    <div>
+      <h2>Prêt à mieux piloter votre stock ?</h2>
+      <p>Connectez-vous pour retrouver vos produits et vos commandes.</p>
+    </div>
+    {% if current_user.is_authenticated %}
+      <a class="button" href="{{ url_for('products.list_products') }}">Ouvrir mon espace <span aria-hidden="true">&nbsp;→</span></a>
+    {% else %}
+      <a class="button" href="{{ url_for('auth.register') }}">Commencer maintenant <span aria-hidden="true">&nbsp;→</span></a>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

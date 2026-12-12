@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Gestion des utilisateurs</h2>
+<table>
+  <tr><th>ID</th><th>Nom</th><th>Email</th><th>Rôle</th><th>Actions</th></tr>
+  {% for u in users %}
+  <tr>
+    <td>{{ u.id }}</td>
+    <td>{{ u.name }}</td>
+    <td>{{ u.email }}</td>
+    <td>{{ u.role }}</td>
+    <td>
+      <form method="post" style="display:inline;">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <button type="submit" formaction="{{ url_for('admin.promote_user', uid=u.id, role='client') }}">Client</button>
+        <button type="submit" formaction="{{ url_for('admin.promote_user', uid=u.id, role='vendeur') }}">Vendeur</button>
+        <button type="submit" formaction="{{ url_for('admin.promote_user', uid=u.id, role='admin') }}">Admin</button>
+        <button type="submit" formaction="{{ url_for('admin.delete_user', uid=u.id) }}">Supprimer</button>
+      </form>
+    </td>
+  </tr>
+  {% endfor %}
+</table>
+{% endblock %}

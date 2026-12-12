@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Gestion Stock{% endblock %}</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin:0; font-family: Arial, sans-serif; background:#f8fafc; color:#0f172a; }
+    nav { display:flex; gap:16px; align-items:center; flex-wrap:wrap; padding:14px 22px; background:#0f172a; }
+    nav a { color:#e2e8f0; text-decoration:none; font-size:14px; }
+    nav a:hover { color:#4ade80; }
+    .container { max-width:1180px; margin:0 auto; padding:28px 20px; }
+    .flash { list-style:none; padding:0; margin:0 0 18px; }
+    .flash li { padding:10px 14px; border-radius:8px; background:#e0f2fe; margin-bottom:8px; }
+    table { width:100%; border-collapse:collapse; background:#fff; }
+    th, td { padding:10px; border-bottom:1px solid #e2e8f0; text-align:left; }
+    input, button { font:inherit; }
+    form label { display:block; margin-top:10px; }
+    form input { width:100%; max-width:380px; padding:8px; margin-top:4px; }
+    button { margin-top:12px; padding:8px 14px; cursor:pointer; }
+  </style>
+</head>
+<body>
+<nav>
+  <a href="{{ url_for('index') }}">Accueil</a>
+  <a href="{{ url_for('products.list_products') }}">Produits</a>
+  <a href="{{ url_for('orders.view_cart') }}">Panier</a>
+  <a href="{{ url_for('orders.my_orders') }}">Commandes</a>
+  {% if current_user.is_authenticated %}
+    {% if current_user.role in ["admin", "vendeur"] %}
+      <a href="{{ url_for('whatsapp_agent.dashboard') }}">SAV WhatsApp</a>
+    {% endif %}
+    {% if current_user.role == "admin" %}
+      <a href="{{ url_for('admin.list_users') }}">Admin</a>
+    {% endif %}
+    <form method="post" action="{{ url_for('auth.logout') }}" style="display:inline;">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <button type="submit" style="margin:0;padding:0;border:0;background:none;color:#e2e8f0;cursor:pointer;">Déconnexion ({{ current_user.name }})</button>
+    </form>
+  {% else %}
+    <a href="{{ url_for('auth.login') }}">Connexion</a>
+  {% endif %}
+</nav>
+<main class="container">
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      <ul class="flash">
+        {% for category, message in messages %}
+          <li><b>{{ category }}</b> : {{ message }}</li>
+        {% endfor %}
+      </ul>
+    {% endif %}
+  {% endwith %}
+  {% block content %}{% endblock %}
+</main>
+</body>
+</html>

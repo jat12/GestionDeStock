@@ -1,0 +1,52 @@
+# Gestion Stock + Agent SAV WhatsApp
+
+Application Flask de gestion de stock avec un agent qui lit les messages WhatsApp, repère les clients ayant un souci avec un produit et les affiche dans un tableau de bord SAV.
+
+## Installation
+
+```bash
+python3 -m venv .venv
+.venv/bin/pip install -r requirements.txt
+export ADMIN_EMAIL="admin@local"
+export ADMIN_PASSWORD="une-phrase-secrete-de-12-caracteres-minimum"
+.venv/bin/flask --app app init-db
+.venv/bin/python run.py
+```
+
+Application : http://localhost:5000
+
+Tableau de bord SAV : http://localhost:5000/whatsapp/
+
+`init-db` ne crée pas de compte administrateur avec un mot de passe par défaut. Définissez `ADMIN_EMAIL` et `ADMIN_PASSWORD` (12 caractères minimum) avant de lancer la commande. Si votre base contient encore l'ancien compte `admin@local` / `admin`, relancez `init-db` avec un nouveau `ADMIN_PASSWORD` pour remplacer son mot de passe.
+
+## Configuration WhatsApp Cloud API
+
+1. Créer une application Meta avec le produit WhatsApp : https://developers.facebook.com/
+2. Renseigner les variables d’environnement :
+   - `WHATSAPP_VERIFY_TOKEN` : chaîne secrète choisie par vous ;
+   - `WHATSAPP_APP_SECRET` : clé secrète de l’application Meta, utilisée pour vérifier les signatures des webhooks ;
+   - `WHATSAPP_ACCESS_TOKEN` : token d’accès Meta ;
+   - `WHATSAPP_PHONE_NUMBER_ID` : identifiant du numéro WhatsApp Business.
+3. Exposer l’application en HTTPS (obligatoire pour le webhook Meta).
+4. Dans Meta, configurer le webhook :
+   - URL : `https://votre-domaine/whatsapp/webhook`
+   - Verify token : valeur de `WHATSAPP_VERIFY_TOKEN`
+   - Champ abonné : `messages`.
+5. Sans `WHATSAPP_VERIFY_TOKEN` et `WHATSAPP_APP_SECRET`, la vérification et la réception du webhook restent désactivées.
+
+## Fonctionnement de l’agent
+
+- Réception des messages WhatsApp entrants.
+- Détection des problèmes : produit défectueux, livraison, remboursement, non-conformité, installation.
+- Extraction de la référence produit (`AB-123`, `ref 456`, etc.).
+- Calcul de la gravité : faible, moyenne, haute, critique.
+- Création d’un ticket par client, mis à jour si le client réécrit.
+- Réponse SAV suggérée et envoi via WhatsApp depuis la fiche client.
+- Suivi des statuts : ouvert, en cours, résolu.
+
+Le classifieur fonctionne localement, sans clé d’IA. Sans configuration Meta, l’interface et les tickets restent utilisables ; seul l’envoi réel des réponses WhatsApp est désactivé.
+
+## Tests
+
+```bash
+.venv/bin/python test_whatsapp_agent.py

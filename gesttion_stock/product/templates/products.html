@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Produits</h2>
+{% if current_user.role in ["vendeur","admin"] %}
+<a href="{{ url_for('products.add_product') }}">Ajouter un produit</a>
+{% endif %}
+<table>
+  <tr><th>ID</th><th>SKU</th><th>Nom</th><th>Prix</th><th>Stock</th><th>Actions</th></tr>
+  {% for p in products %}
+  <tr>
+    <td>{{ p.id }}</td><td>{{ p.sku }}</td><td>{{ p.name }}</td>
+    <td>{{ p.price }}</td><td>{{ p.stock }}</td>
+    <td>
+      {% if current_user.is_authenticated %}
+      <form method="post" action="{{ url_for('orders.add_to_cart', pid=p.id) }}" style="display:inline;">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <button type="submit">Ajouter au panier</button>
+      </form>
+      {% endif %}
+      {% if current_user.role in ["vendeur","admin"] %}
+      <form method="post" action="{{ url_for('products.delete_product', pid=p.id) }}" style="display:inline;">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <button type="submit">Supprimer</button>
+      </form>
+      {% endif %}
+    </td>
+  </tr>
+  {% endfor %}
+</table>
+{% endblock %}

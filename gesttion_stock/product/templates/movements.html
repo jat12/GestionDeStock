@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Mouvements de stock</h2>
+<table>
+  <tr><th>Produit</th><th>Changement</th><th>Raison</th><th>Date</th></tr>
+  {% for m in moves %}
+  <tr>
+    <td>{{ m.product.name }}</td>
+    <td>{{ m.change }}</td>
+    <td>{{ m.reason }}</td>
+    <td>{{ m.created_at }}</td>
+  </tr>
+  {% endfor %}
+</table>
+{% endblock %}
