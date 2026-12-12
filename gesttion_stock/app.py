@@ -1,6 +1,9 @@
 import secrets
 
-from flask import Flask, abort, render_template, request, session
+from flask import Flask, abort, current_app, jsonify, render_template, request, session
+from sqlalchemy import text
+from sqlalchemy.exc import SQLAlchemyError
+from werkzeug.middleware.proxy_fix import ProxyFix
 
 from admin import admin_bp
 from api import mobile_api_bp
@@ -19,6 +22,13 @@ from whatsapp_agent.database import init_app as init_whatsapp_storage
 def create_app():
     app = Flask(__name__)
     app.config.from_object(Config)
+    if app.config["PROXY_FIX_ENABLED"]:
+        app.wsgi_app = ProxyFix(
+            app.wsgi_app,
+            x_for=1,
+            x_proto=1,
+            x_host=1,
+        )
 
     @app.before_request
     def protect_mutating_requests():
@@ -60,6 +70,15 @@ def create_app():
     @app.route("/")
     def index():
         return render_template("index.html")
+
+    @app.get("/health")
+    def health():
+        try:
+            db.session.execute(text("SELECT 1"))
+        except SQLAlchemyError:
+            current_app.logger.exception("Database health check failed")
+            return jsonify({"status": "unavailable"}), 503
+        return jsonify({"status": "ok"}), 200
 
     return app
 

@@ -19,6 +19,27 @@ Tableau de bord SAV : http://localhost:5000/whatsapp/
 
 `init-db` ne crée pas de compte administrateur avec un mot de passe par défaut. Définissez `ADMIN_EMAIL` et `ADMIN_PASSWORD` (12 caractères minimum) avant de lancer la commande. Si votre base contient encore l'ancien compte `admin@local` / `admin`, relancez `init-db` avec un nouveau `ADMIN_PASSWORD` pour remplacer son mot de passe.
 
+## Production
+
+Le `Procfile` initialise le schéma avant de démarrer Gunicorn. En production,
+définissez ces variables dans la plateforme d’hébergement :
+
+- `APP_ENV=production`
+- `SECRET_KEY` : valeur aléatoire d’au moins 32 caractères ;
+- `DATABASE_URL` : base persistante ; les URL `postgres://` et `postgresql://`
+  sont converties vers le pilote psycopg inclus dans les dépendances ;
+- `ADMIN_EMAIL` et `ADMIN_PASSWORD` (12 caractères minimum) ;
+- `WHATSAPP_DB_PATH` : chemin inscriptible sur un volume persistant.
+- `FEDAPAY_ENVIRONMENT=live` et `FEDAPAY_SECRET_KEY` : identifiants live du
+  compte FedaPay (le mode sandbox n’est pas accepté en production).
+
+Le processus web lit le port fourni par `PORT` et expose `GET /health` pour
+vérifier la connexion à la base principale. Si la plateforme place l’application
+derrière un unique proxy de confiance, définissez `TRUST_PROXY=true` afin que
+les URL externes (notamment les retours de paiement) utilisent le schéma HTTPS.
+N’activez pas ce réglage si les en-têtes proxy ne sont pas nettoyés par
+l’hébergeur.
+
 ## Configuration WhatsApp Cloud API
 
 1. Créer une application Meta avec le produit WhatsApp : https://developers.facebook.com/
@@ -50,3 +71,4 @@ Le classifieur fonctionne localement, sans clé d’IA. Sans configuration Meta,
 
 ```bash
 .venv/bin/python test_whatsapp_agent.py
+.venv/bin/python test_production.py
