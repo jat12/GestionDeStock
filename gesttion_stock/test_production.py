@@ -45,9 +45,14 @@ def main():
 
 
 def _run_production_smoke_test():
-    from app import create_app
+    from flask import Flask
+    from app import app as vercel_app, create_app
     from werkzeug.middleware.proxy_fix import ProxyFix
 
+    assert isinstance(vercel_app, Flask)
+    from run import app as wsgi_app
+
+    assert wsgi_app is vercel_app
     app = create_app()
     assert isinstance(app.wsgi_app, ProxyFix)
     result = app.test_cli_runner().invoke(args=["init-db"])

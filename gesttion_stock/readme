@@ -40,6 +40,12 @@ les URL externes (notamment les retours de paiement) utilisent le schéma HTTPS.
 N’activez pas ce réglage si les en-têtes proxy ne sont pas nettoyés par
 l’hébergeur.
 
+Sur Vercel, l’instance Flask est exposée dans `app.py` sous le nom `app`, comme
+attendu par la détection automatique. Le système de fichiers des fonctions
+Vercel n’est pas persistant : l’agent WhatsApp, qui stocke ses données dans
+SQLite, nécessite un stockage externe ou un hébergement avec volume persistant
+pour conserver les tickets entre les exécutions.
+
 ## Configuration WhatsApp Cloud API
 
 1. Créer une application Meta avec le produit WhatsApp : https://developers.facebook.com/
