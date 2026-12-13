@@ -1,6 +1,6 @@
-# Gestion Stock + Agent SAV WhatsApp
+# Gestion de restaurant + Agent SAV WhatsApp
 
-Application Flask de gestion de stock avec un agent qui lit les messages WhatsApp, repère les clients ayant un souci avec un produit et les affiche dans un tableau de bord SAV.
+Application Flask de gestion de restaurant : carte publique, commandes, stocks, bilans et agent SAV WhatsApp. Les visiteurs peuvent consulter la carte et les photos des articles sans compte ; un compte reste nécessaire pour commander.
 
 ## Installation
 
@@ -53,8 +53,10 @@ principale, pas dans le système de fichiers du serveur.
 
 ## Images et bilans
 
-Lors de l’ajout d’un produit, les rôles vendeur et admin peuvent téléverser une
-image PNG, JPEG, GIF ou WebP de 2 Mo maximum. Les bilans accessibles via
+La carte et les photos des articles sont accessibles sans connexion depuis la
+page d’accueil ou **La carte**. Lors de l’ajout d’un produit, les rôles vendeur
+et admin peuvent téléverser une image PNG, JPEG, GIF ou WebP de 2 Mo maximum.
+Les bilans accessibles via
 **Bilans** sont réservés aux administrateurs et présentent les ventes de la
 semaine, du mois et de l’année en cours (commandes payées, chiffre d’affaires,
 unités vendues et meilleurs produits).

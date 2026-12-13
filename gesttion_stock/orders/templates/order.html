@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% block content %}
-<h2>Mes commandes</h2>
+<h2>{% if current_user.role == "client" %}Mes commandes{% else %}Suivi des commandes{% endif %}</h2>
 <table>
   <tr><th>ID</th><th>Utilisateur</th><th>Total</th><th>Status</th><th>Date</th></tr>
   {% for o in orders %}

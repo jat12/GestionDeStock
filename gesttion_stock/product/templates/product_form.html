@@ -1,18 +1,18 @@
 {% extends "base.html" %}
 {% block content %}
-<h2>Ajouter un produit</h2>
+<h2>Ajouter à la carte</h2>
 <form method="post" enctype="multipart/form-data">
   <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-  <label>SKU</label>
-  <input type="text" name="sku" required>
-  <label>Nom</label>
-  <input type="text" name="name" required>
-  <label>Prix</label>
-  <input type="number" step="0.01" name="price" required>
-  <label>Stock</label>
-  <input type="number" name="stock" required>
-  <label for="image">Image du produit (facultative, PNG/JPEG/GIF/WebP, 2 Mo maximum)</label>
+  <label for="sku">Référence</label>
+  <input id="sku" type="text" name="sku" required>
+  <label for="name">Nom du plat ou de l’article</label>
+  <input id="name" type="text" name="name" required>
+  <label for="price">Prix de vente (FCFA)</label>
+  <input id="price" type="number" min="0" step="0.01" name="price" required>
+  <label for="stock">Quantité disponible</label>
+  <input id="stock" type="number" min="0" name="stock" required>
+  <label for="image">Photo (facultative, PNG/JPEG/GIF/WebP, 2 Mo maximum)</label>
   <input type="file" id="image" name="image" accept="image/png,image/jpeg,image/gif,image/webp">
-  <button type="submit">Ajouter</button>
+  <button type="submit">Enregistrer à la carte</button>
 </form>
 {% endblock %}

@@ -1,7 +1,9 @@
 import secrets
+from datetime import datetime, timezone
 
 from flask import Flask, abort, current_app, jsonify, render_template, request, session
-from sqlalchemy import text
+from flask_login import current_user
+from sqlalchemy import func, text
 from sqlalchemy.exc import SQLAlchemyError
 from werkzeug.middleware.proxy_fix import ProxyFix
 
@@ -11,7 +13,7 @@ from auth import auth_bp
 from commands import init_db
 from config import Config, MAX_PRODUCT_IMAGE_BYTES
 from extensions import db, login_manager
-from models import User
+from models import Order, Product, ROLE_ADMIN, ROLE_VENDEUR, User
 from orders import orders_bp
 from product import products_bp
 from whatsapp_agent import whatsapp_bp
@@ -71,7 +73,37 @@ def create_app():
 
     @app.route("/")
     def index():
-        return render_template("index.html")
+        products = Product.query.order_by(
+            Product.created_at.desc(), Product.id.desc()
+        ).all()
+        dashboard = None
+        if current_user.is_authenticated and current_user.role in {
+            ROLE_ADMIN,
+            ROLE_VENDEUR,
+        }:
+            now = datetime.now(timezone.utc).replace(tzinfo=None)
+            today_start = now.replace(hour=0, minute=0, second=0, microsecond=0)
+            paid_today = (
+                Order.status == "payee",
+                Order.created_at >= today_start,
+                Order.created_at <= now,
+            )
+            dashboard = {
+                "revenue_today": (
+                    db.session.query(func.coalesce(func.sum(Order.total), 0))
+                    .filter(*paid_today)
+                    .scalar()
+                ),
+                "orders_today": Order.query.filter(*paid_today).count(),
+                "menu_count": Product.query.count(),
+                "out_of_stock": Product.query.filter(Product.stock <= 0).count(),
+                "recent_orders": Order.query.order_by(
+                    Order.created_at.desc(), Order.id.desc()
+                )
+                .limit(5)
+                .all(),
+            }
+        return render_template("index.html", dashboard=dashboard, products=products)
 
     @app.get("/health")
     def health():

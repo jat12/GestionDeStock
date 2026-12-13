@@ -3,38 +3,70 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}Gestion Stock{% endblock %}</title>
+  <title>{% block title %}Restaurant{% endblock %}</title>
   <style>
     * { box-sizing: border-box; }
-    body { margin:0; font-family: Arial, sans-serif; background:#f8fafc; color:#0f172a; }
-    nav { display:flex; gap:18px; align-items:center; flex-wrap:wrap; min-height:62px; padding:12px max(22px,calc((100vw - 1180px)/2)); background:#0f172a; }
-    nav a { color:#cbd5e1; text-decoration:none; font-size:14px; transition:color .15s ease; }
-    nav a:hover, nav a[aria-current="page"] { color:#4ade80; }
-    nav .nav-brand { margin-right:auto; color:#f8fafc; font-size:16px; font-weight:700; letter-spacing:-.02em; }
-    nav .nav-logout { color:#e2e8f0; font-size:14px; }
-    nav .nav-logout:hover { color:#4ade80; }
-    .container { max-width:1180px; margin:0 auto; padding:28px 20px; }
+    :root { color-scheme:light; --ink:#1f2822; --muted:#758078; --green:#23734e; --line:#e7ebe7; }
+    body { margin:0; font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; background:#f6f7f4; color:var(--ink); }
+    nav { display:flex; gap:21px; align-items:center; flex-wrap:wrap; min-height:70px; padding:12px max(24px,calc((100vw - 1220px)/2)); background:#17251d; }
+    nav a { color:#c3cec6; text-decoration:none; font-size:13px; font-weight:550; transition:color .15s ease; }
+    nav a:hover, nav a[aria-current="page"] { color:#a5e2bc; }
+    nav .nav-brand { margin-right:auto; color:#fff; font-size:16px; font-weight:750; letter-spacing:-.03em; }
+    nav .nav-logout { color:#d5ded8; font-size:13px; }
+    nav .nav-logout:hover { color:#a5e2bc; }
+    .container { max-width:1220px; margin:0 auto; padding:34px 24px 54px; }
     .flash { list-style:none; padding:0; margin:0 0 18px; }
-    .flash li { padding:10px 14px; border-radius:8px; background:#e0f2fe; margin-bottom:8px; }
+    .flash li { padding:12px 15px; border:1px solid #d5e8dc; border-radius:10px; background:#edf7f0; margin-bottom:8px; font-size:14px; }
     table { width:100%; border-collapse:collapse; background:#fff; }
-    th, td { padding:10px; border-bottom:1px solid #e2e8f0; text-align:left; }
+    th, td { padding:13px 15px; border-bottom:1px solid var(--line); text-align:left; }
+    th { color:var(--muted); font-size:11px; font-weight:700; letter-spacing:.07em; text-transform:uppercase; }
     input, button { font:inherit; }
-    form label { display:block; margin-top:10px; }
-    form input { width:100%; max-width:380px; padding:8px; margin-top:4px; }
-    button { margin-top:12px; padding:8px 14px; cursor:pointer; }
+    form label { display:block; margin-top:14px; color:#455149; font-size:13px; font-weight:650; }
+    form input { width:100%; max-width:420px; padding:11px 12px; border:1px solid #dce2dd; border-radius:8px; margin-top:6px; background:#fff; }
+    button { padding:9px 14px; border:0; border-radius:8px; background:var(--green); color:#fff; font-size:13px; font-weight:650; cursor:pointer; }
+    button:hover { background:#195d3d; }
+    button:disabled { background:#c5ccc6; cursor:not-allowed; }
+    main > h2 { margin:0 0 20px; font-size:26px; letter-spacing:-.04em; }
+    .menu-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:15px; }
+    .menu-card { overflow:hidden; border:1px solid #e8ebe7; border-radius:14px; background:#fff; }
+    .menu-photo { position:relative; display:grid; height:170px; place-items:center; overflow:hidden; background:#edf2ed; color:#75927e; }
+    .menu-photo img { width:100%; height:100%; object-fit:cover; }
+    .menu-photo svg { width:40px; height:40px; }
+    .menu-unavailable { position:absolute; top:12px; right:12px; padding:6px 9px; border-radius:20px; background:#fff; color:#8b433c; font-size:10px; font-weight:750; }
+    .menu-card-body { padding:15px; }
+    .menu-reference { color:var(--muted); font-size:10px; }
+    .menu-card h3 { margin:4px 0 0; font-size:16px; letter-spacing:-.025em; }
+    .menu-card-footer { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-top:14px; }
+    .menu-price { color:#236f49; font-size:16px; font-weight:750; white-space:nowrap; }
+    .menu-availability { color:var(--muted); font-size:11px; }
+    .menu-card-footer form { margin:0; }
+    .menu-card-footer button,.menu-card-footer .menu-login { display:inline-flex; min-height:36px; align-items:center; justify-content:center; padding:0 12px; border:0; border-radius:8px; background:var(--green); color:#fff; font-size:11px; font-weight:700; text-decoration:none; white-space:nowrap; }
+    .menu-card-footer button:hover,.menu-card-footer .menu-login:hover { background:#195d3d; }
+    .menu-card-footer button:disabled { background:#c5ccc6; cursor:not-allowed; }
+    .menu-empty { padding:22px; border:1px dashed #dce3dd; border-radius:12px; color:var(--muted); font-size:13px; text-align:center; }
+    @media (max-width:760px) {
+      nav { gap:14px; padding:15px 20px; }
+      nav .nav-brand { flex-basis:100%; }
+      .container { padding:25px 18px 40px; }
+      table { display:block; overflow-x:auto; white-space:nowrap; }
+      .menu-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:11px; }
+      .menu-photo { height:145px; }
+      .menu-card-body { padding:12px; }
+    }
+    @media (max-width:440px) { .menu-grid { grid-template-columns:1fr; } .menu-photo { height:185px; } }
   </style>
 </head>
 <body>
 <nav aria-label="Navigation principale">
-  <a class="nav-brand" href="{{ url_for('index') }}">Gestion Stock</a>
+  <a class="nav-brand" href="{{ url_for('index') }}">🍽 Restaurant</a>
   {% if current_user.is_authenticated %}
-    <a href="{{ url_for('index') }}" {% if request.endpoint == 'index' %}aria-current="page"{% endif %}>Accueil</a>
-    <a href="{{ url_for('products.list_products') }}" {% if request.endpoint == 'products.list_products' %}aria-current="page"{% endif %}>Produits</a>
+    <a href="{{ url_for('index') }}" {% if request.endpoint == 'index' %}aria-current="page"{% endif %}>Tableau de bord</a>
+    <a href="{{ url_for('products.list_products') }}" {% if request.endpoint == 'products.list_products' %}aria-current="page"{% endif %}>Carte & produits</a>
     <a href="{{ url_for('orders.view_cart') }}" {% if request.endpoint == 'orders.view_cart' %}aria-current="page"{% endif %}>Panier</a>
     <a href="{{ url_for('orders.my_orders') }}" {% if request.endpoint == 'orders.my_orders' %}aria-current="page"{% endif %}>Commandes</a>
     {% if current_user.role in ["admin", "vendeur"] %}
-      <a href="{{ url_for('products.movements') }}" {% if request.endpoint == 'products.movements' %}aria-current="page"{% endif %}>Mouvements</a>
-      <a href="{{ url_for('whatsapp_agent.dashboard') }}" {% if request.endpoint == 'whatsapp_agent.dashboard' %}aria-current="page"{% endif %}>SAV WhatsApp</a>
+      <a href="{{ url_for('products.movements') }}" {% if request.endpoint == 'products.movements' %}aria-current="page"{% endif %}>Stocks</a>
+      <a href="{{ url_for('whatsapp_agent.dashboard') }}" {% if request.endpoint == 'whatsapp_agent.dashboard' %}aria-current="page"{% endif %}>Support client</a>
     {% endif %}
     {% if current_user.role == "admin" %}
       <a href="{{ url_for('admin.list_users') }}" {% if request.endpoint == 'admin.list_users' %}aria-current="page"{% endif %}>Administration</a>
@@ -45,6 +77,7 @@
       <button class="nav-logout" type="submit" style="margin:0;padding:0;border:0;background:none;cursor:pointer;">Déconnexion</button>
     </form>
   {% else %}
+    <a href="{{ url_for('products.list_products') }}" {% if request.endpoint == 'products.list_products' %}aria-current="page"{% endif %}>La carte</a>
     <a href="{{ url_for('auth.login') }}" {% if request.endpoint == 'auth.login' %}aria-current="page"{% endif %}>Connexion</a>
     <a href="{{ url_for('auth.register') }}" {% if request.endpoint == 'auth.register' %}aria-current="page"{% endif %}>Créer un compte</a>
   {% endif %}

@@ -1,0 +1,32 @@
+<article class="menu-card">
+  <div class="menu-photo">
+    {% if p.image_mimetype %}
+      <img src="{{ url_for('products.product_image', pid=p.id) }}" alt="Photo de {{ p.name }}" loading="lazy">
+    {% else %}
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 2v7a4 4 0 0 0 4 4h1v9"/><path d="M7 2v5M11 2v5M17 2v20M17 2c2 2 4 5 4 9h-4"/></svg>
+    {% endif %}
+    {% if p.stock <= 0 %}<span class="menu-unavailable">Indisponible</span>{% endif %}
+  </div>
+  <div class="menu-card-body">
+    {% if current_user.is_authenticated and current_user.role in ["vendeur", "admin"] %}
+      <span class="menu-reference">Réf. {{ p.sku }}</span>
+    {% endif %}
+    <h3>{{ p.name }}</h3>
+    <div class="menu-card-footer">
+      <span>
+        <span class="menu-price">{{ p.price|round(0)|int }} FCFA</span><br>
+        <span class="menu-availability">{% if p.stock > 0 %}Disponible{% else %}Épuisé{% endif %}</span>
+      </span>
+      {% if p.stock > 0 and current_user.is_authenticated and current_user.role == "client" %}
+        <form method="post" action="{{ url_for('orders.add_to_cart', pid=p.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <button type="submit">Commander</button>
+        </form>
+      {% elif p.stock <= 0 and current_user.is_authenticated and current_user.role == "client" %}
+        <button type="button" disabled>Indisponible</button>
+      {% elif p.stock > 0 and not current_user.is_authenticated %}
+        <a class="menu-login" href="{{ url_for('auth.login') }}">Se connecter pour commander</a>
+      {% endif %}
+    </div>
+  </div>
+</article>

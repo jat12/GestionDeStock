@@ -45,9 +45,10 @@ def _read_product_image():
 
 
 @products_bp.route("/products")
-@login_required
 def list_products():
-    products = Product.query.all()
+    products = Product.query.order_by(
+        Product.created_at.desc(), Product.id.desc()
+    ).all()
     return render_template("products.html", products=products)
 
 
@@ -107,7 +108,6 @@ def add_product():
 
 
 @products_bp.route("/products/<int:pid>/image")
-@login_required
 def product_image(pid):
     product = Product.query.get_or_404(pid)
     if not product.image_mimetype:

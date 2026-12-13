@@ -135,6 +135,39 @@ def main():
             )
             db.session.commit()
 
+        public_client = app.test_client()
+        response = public_client.get("/")
+        public_home_html = response.get_data(as_text=True)
+        assert response.status_code == 200
+        assert "La carte" in public_home_html
+        assert "Produit illustré" in public_home_html
+        assert "Se connecter pour commander" in public_home_html
+
+        response = public_client.get("/products")
+        assert response.status_code == 200
+        assert "Produit illustré" in response.get_data(as_text=True)
+
+        response = public_client.get(f"/products/{product_id}/image")
+        assert response.status_code == 200
+        assert response.mimetype == "image/png"
+
+        with public_client.session_transaction() as public_session:
+            public_csrf_token = public_session["csrf_token"]
+        response = public_client.post(
+            f"/cart/add/{product_id}",
+            data={"csrf_token": public_csrf_token},
+        )
+        assert response.status_code == 302
+        assert "/login" in response.headers["Location"]
+
+        response = admin_client.get("/")
+        dashboard_html = response.get_data(as_text=True)
+        assert response.status_code == 200
+        assert "Tableau de bord" in dashboard_html
+        assert "2 300" in dashboard_html or "2300" in dashboard_html
+        assert "Commandes récentes" in dashboard_html
+        assert "Articles à la carte" in dashboard_html
+
         response = admin_client.get(f"/products/{product_id}/image")
         assert response.status_code == 200
         assert response.mimetype == "image/png"

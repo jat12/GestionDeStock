@@ -1,37 +1,22 @@
 {% extends "base.html" %}
+{% block title %}La carte — Restaurant{% endblock %}
 {% block content %}
-<h2>Produits</h2>
-{% if current_user.role in ["vendeur","admin"] %}
-<a href="{{ url_for('products.add_product') }}">Ajouter un produit</a>
+<div class="section-head">
+  <div>
+    <h2>La carte</h2>
+    <p>Découvrez nos plats et articles disponibles.</p>
+  </div>
+  {% if current_user.is_authenticated and current_user.role in ["vendeur", "admin"] %}
+    <a class="section-link" href="{{ url_for('products.add_product') }}">Ajouter à la carte&nbsp; +</a>
+  {% endif %}
+</div>
+{% if products %}
+  <div class="menu-grid">
+    {% for p in products %}
+      {% include "_product_card.html" %}
+    {% endfor %}
+  </div>
+{% else %}
+  <div class="menu-empty">La carte sera bientôt disponible.</div>
 {% endif %}
-<table>
-  <tr><th>Image</th><th>ID</th><th>SKU</th><th>Nom</th><th>Prix</th><th>Stock</th><th>Actions</th></tr>
-  {% for p in products %}
-  <tr>
-    <td>
-      {% if p.image_mimetype %}
-      <img src="{{ url_for('products.product_image', pid=p.id) }}" alt="Image de {{ p.name }}" width="64" height="64" style="object-fit:contain;">
-      {% else %}
-      —
-      {% endif %}
-    </td>
-    <td>{{ p.id }}</td><td>{{ p.sku }}</td><td>{{ p.name }}</td>
-    <td>{{ p.price }}</td><td>{{ p.stock }}</td>
-    <td>
-      {% if current_user.is_authenticated %}
-      <form method="post" action="{{ url_for('orders.add_to_cart', pid=p.id) }}" style="display:inline;">
-        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-        <button type="submit">Ajouter au panier</button>
-      </form>
-      {% endif %}
-      {% if current_user.role in ["vendeur","admin"] %}
-      <form method="post" action="{{ url_for('products.delete_product', pid=p.id) }}" style="display:inline;">
-        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-        <button type="submit">Supprimer</button>
-      </form>
-      {% endif %}
-    </td>
-  </tr>
-  {% endfor %}
-</table>
 {% endblock %}

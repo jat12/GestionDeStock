@@ -1,225 +1,190 @@
 {% extends "base.html" %}
-{% block title %}Gestion Stock — Votre espace de travail{% endblock %}
+{% block title %}Tableau de bord — Restaurant{% endblock %}
 {% block content %}
 <style>
-  .portal {
-    --portal-green:#16845b;
-    --portal-green-dark:#106b49;
-    --portal-ink:#14251e;
-    --portal-muted:#63746c;
-    color:var(--portal-ink);
+  .home { --green:#23734e; --dark:#1c3427; --muted:#758078; }
+  .welcome {
+    position:relative; overflow:hidden; display:flex; justify-content:space-between; align-items:center;
+    gap:24px; min-height:220px; padding:34px 40px; border-radius:20px;
+    background:radial-gradient(ellipse at 92% 8%,#477b563d 0,transparent 36%),linear-gradient(115deg,#203b2c,#17291f);
+    color:#fff;
   }
-  .portal-hero {
-    position:relative;
-    overflow:hidden;
-    display:flex;
-    justify-content:space-between;
-    align-items:center;
-    gap:28px;
-    padding:38px 42px;
-    border:1px solid #dcebe3;
-    border-radius:24px;
-    background:radial-gradient(ellipse at 92% 10%,#d4f1df 0,transparent 38%),linear-gradient(120deg,#f3fbf5,#e8f7ed);
-  }
-  .portal-hero-copy { position:relative; z-index:1; }
-  .portal-kicker {
-    color:var(--portal-green-dark);
-    font-size:12px;
-    font-weight:700;
-    letter-spacing:.09em;
-    text-transform:uppercase;
-  }
-  .portal-hero h1 {
-    margin:10px 0 8px;
-    font-size:clamp(30px,4vw,43px);
-    line-height:1.12;
-    letter-spacing:-.04em;
-  }
-  .portal-hero p { margin:0; color:var(--portal-muted); font-size:15px; line-height:1.65; }
-  .portal-hero-mark {
-    display:grid;
-    flex:0 0 76px;
-    width:76px;
-    height:76px;
-    place-items:center;
-    border:1px solid #c9e6d3;
-    border-radius:22px;
-    background:#ffffffb8;
-    color:var(--portal-green);
-  }
-  .portal-section-heading {
-    display:flex;
-    justify-content:space-between;
-    align-items:end;
-    gap:16px;
-    margin:34px 0 16px;
-  }
-  .portal-section-heading h2 { margin:0; font-size:21px; letter-spacing:-.025em; }
-  .portal-section-heading p { margin:5px 0 0; color:var(--portal-muted); font-size:14px; }
-  .portal-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; }
-  .portal-card {
-    display:flex;
-    min-height:174px;
-    flex-direction:column;
-    align-items:flex-start;
-    padding:21px;
-    border:1px solid #e3ebe6;
-    border-radius:17px;
-    background:#fff;
-    color:inherit;
-    text-decoration:none;
-    transition:border-color .18s ease,transform .18s ease,box-shadow .18s ease;
-  }
-  .portal-card:hover {
-    transform:translateY(-3px);
-    border-color:#b9ddc7;
-    box-shadow:0 12px 28px #234d3610;
-  }
-  .portal-card:focus-visible,.portal-button:focus-visible,.portal-nav a:focus-visible {
-    outline:3px solid #48a879;
-    outline-offset:3px;
-  }
-  .portal-card-icon {
-    display:grid;
-    width:42px;
-    height:42px;
-    place-items:center;
-    border-radius:13px;
-    background:#edf8f1;
-    color:var(--portal-green);
-  }
-  .portal-card h3 { margin:16px 0 5px; font-size:16px; }
-  .portal-card p { margin:0; color:var(--portal-muted); font-size:13px; line-height:1.55; }
-  .portal-card-arrow { margin-top:auto; padding-top:14px; color:var(--portal-green-dark); font-size:13px; font-weight:700; }
-  .portal-public-actions { display:flex; flex-wrap:wrap; gap:11px; margin-top:23px; }
-  .portal-button {
-    display:inline-flex;
-    min-height:46px;
-    align-items:center;
-    justify-content:center;
-    padding:0 18px;
-    border:1px solid transparent;
-    border-radius:11px;
-    font-size:14px;
-    font-weight:700;
-    text-decoration:none;
-    transition:background .18s ease,transform .18s ease;
-  }
-  .portal-button:hover { transform:translateY(-2px); }
-  .portal-button-primary { background:var(--portal-green); color:#fff; }
-  .portal-button-primary:hover { background:var(--portal-green-dark); }
-  .portal-button-secondary { border-color:#cfe2d6; background:#ffffffb8; color:var(--portal-ink); }
-  .portal-footnote { margin:22px 0 0; color:var(--portal-muted); font-size:13px; text-align:center; }
-  @media (max-width:800px) {
-    .portal-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
-    .portal-hero { padding:30px; }
-  }
-  @media (max-width:540px) {
-    .portal-grid { grid-template-columns:1fr; }
-    .portal-hero { padding:25px 22px; border-radius:19px; }
-    .portal-hero-mark { flex-basis:54px; width:54px; height:54px; border-radius:16px; }
-    .portal-hero-mark svg { width:27px; height:27px; }
-    .portal-section-heading { align-items:flex-start; flex-direction:column; }
-    .portal-public-actions { flex-direction:column; }
-    .portal-button { width:100%; }
+  .welcome-copy { position:relative; z-index:1; }
+  .eyebrow { color:#b5d7bf; font-size:11px; font-weight:750; letter-spacing:.13em; text-transform:uppercase; }
+  .welcome h1 { margin:13px 0 8px; font-size:clamp(28px,4vw,39px); line-height:1.13; letter-spacing:-.05em; }
+  .welcome p { max-width:540px; margin:0; color:#d0dcd2; font-size:14px; line-height:1.7; }
+  .welcome-mark { display:grid; flex:0 0 76px; width:76px; height:76px; place-items:center; border:1px solid #ffffff24; border-radius:22px; background:#ffffff0d; color:#c8e3ce; }
+  .section-head { display:flex; justify-content:space-between; align-items:end; gap:15px; margin:30px 0 14px; }
+  .section-head h2 { margin:0; font-size:19px; letter-spacing:-.035em; }
+  .section-head p { margin:5px 0 0; color:var(--muted); font-size:13px; }
+  .section-link { color:var(--green); font-size:13px; font-weight:700; text-decoration:none; }
+  .section-link:hover { text-decoration:underline; }
+  .stats { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:13px; }
+  .stat { min-height:130px; padding:18px 19px; border:1px solid #e8ebe7; border-radius:14px; background:#fff; }
+  .stat-top { display:flex; align-items:center; justify-content:space-between; color:var(--muted); font-size:12px; font-weight:600; }
+  .stat-icon { display:grid; width:31px; height:31px; place-items:center; border-radius:10px; background:#eff6f0; color:var(--green); }
+  .stat-value { display:block; margin-top:12px; font-size:25px; font-weight:750; letter-spacing:-.045em; }
+  .stat-note { display:block; margin-top:3px; color:var(--muted); font-size:11px; }
+  .dashboard-columns { display:grid; grid-template-columns:minmax(0,1.55fr) minmax(260px,.85fr); gap:15px; margin-top:15px; }
+  .panel { overflow:hidden; border:1px solid #e8ebe7; border-radius:15px; background:#fff; }
+  .panel-title { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:17px 19px; border-bottom:1px solid #edf0ed; }
+  .panel-title h2 { margin:0; font-size:15px; letter-spacing:-.02em; }
+  .panel-title a { color:var(--green); font-size:12px; font-weight:700; text-decoration:none; }
+  .orders { width:100%; border-collapse:collapse; }
+  .orders th { padding:11px 16px; background:#fbfcfa; }
+  .orders td { padding:12px 16px; font-size:12px; }
+  .order-id { color:var(--green); font-weight:750; }
+  .order-status { display:inline-block; padding:5px 8px; border-radius:20px; background:#f0f2ef; color:#59635c; font-size:10px; font-weight:700; }
+  .order-status.paid { background:#e9f5ed; color:#267246; }
+  .empty { padding:24px 18px; color:var(--muted); font-size:13px; text-align:center; }
+  .actions { display:grid; gap:9px; padding:14px; }
+  .action { display:flex; align-items:center; gap:12px; min-height:58px; padding:11px 12px; border:1px solid #edf0ed; border-radius:11px; color:inherit; text-decoration:none; transition:border-color .15s,background .15s; }
+  .action:hover { border-color:#cfe0d3; background:#f9fcf9; }
+  .action-icon { display:grid; flex:0 0 34px; width:34px; height:34px; place-items:center; border-radius:10px; background:#eff6f0; color:var(--green); }
+  .action strong { display:block; font-size:12px; }
+  .action small { display:block; margin-top:3px; color:var(--muted); font-size:11px; }
+  .customer-card { margin-top:25px; padding:24px; border:1px solid #e8ebe7; border-radius:15px; background:#fff; }
+  .customer-card h2 { margin:0 0 7px; font-size:18px; }
+  .customer-card p { margin:0 0 16px; color:var(--muted); font-size:13px; line-height:1.6; }
+  .button-link { display:inline-flex; min-height:40px; align-items:center; padding:0 15px; border-radius:9px; background:var(--green); color:#fff; font-size:12px; font-weight:700; text-decoration:none; }
+  .button-link:hover { background:#195d3d; }
+  .public { min-height:390px; }
+  .public .welcome { min-height:390px; padding:48px; }
+  .public .welcome p { font-size:15px; }
+  .public-actions { display:flex; flex-wrap:wrap; gap:10px; margin-top:22px; }
+  .button-link.secondary { border:1px solid #ffffff4a; background:#ffffff12; color:#fff; }
+  .button-link.secondary:hover { background:#ffffff20; }
+  .home-menu { margin-top:32px; }
+  .home-menu .section-head { margin-top:0; }
+  @media (max-width:900px) { .stats { grid-template-columns:repeat(2,minmax(0,1fr)); } .dashboard-columns { grid-template-columns:1fr; } }
+  @media (max-width:560px) {
+    .welcome { min-height:200px; padding:27px 23px; }
+    .welcome-mark { flex-basis:52px; width:52px; height:52px; border-radius:16px; }
+    .welcome-mark svg { width:27px; height:27px; }
+    .stats { gap:9px; }
+    .stat { min-height:116px; padding:14px; }
+    .stat-value { font-size:21px; }
+    .section-head { align-items:flex-start; flex-direction:column; }
+    .public .welcome { min-height:410px; padding:30px 23px; }
+    .public-actions { flex-direction:column; }
+    .public-actions .button-link { justify-content:center; }
   }
 </style>
 
-<div class="portal">
-  {% if current_user.is_authenticated %}
-    <section class="portal-hero">
-      <div class="portal-hero-copy">
-        <div class="portal-kicker">Espace de travail · {{ current_user.role|replace('_', ' ')|title }}</div>
-        <h1>Bonjour {{ current_user.name }} 👋</h1>
-        <p>Retrouvez rapidement les outils de gestion dont vous avez besoin.</p>
+<div class="home">
+  {% if current_user.is_authenticated and dashboard %}
+    <section class="welcome">
+      <div class="welcome-copy">
+        <div class="eyebrow">Espace de gestion · {{ current_user.role|replace('_', ' ')|title }}</div>
+        <h1>Bonjour {{ current_user.name }}</h1>
+        <p>Voici l’activité de votre restaurant aujourd’hui. Gérez la carte, suivez les commandes et gardez un œil sur les stocks.</p>
       </div>
-      <div class="portal-hero-mark" aria-hidden="true">
-        <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
-          <path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 12 9 5 9-5"/><path d="m3 16 9 5 9-5"/>
-        </svg>
+      <div class="welcome-mark" aria-hidden="true">
+        <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 2v7a4 4 0 0 0 4 4h1v9"/><path d="M7 2v5M11 2v5M17 2v20M17 2c2 2 4 5 4 9h-4"/></svg>
       </div>
     </section>
 
-    <section aria-labelledby="portal-tools-title">
-      <div class="portal-section-heading">
-        <div>
-          <h2 id="portal-tools-title">Accès rapides</h2>
-          <p>Choisissez une section pour continuer.</p>
+    <section aria-labelledby="today-title">
+      <div class="section-head">
+        <div><h2 id="today-title">En un coup d’œil</h2><p>Chiffres mis à jour à partir de vos commandes et de votre carte.</p></div>
+        {% if current_user.role == "admin" %}<a class="section-link" href="{{ url_for('admin.reports') }}">Voir les bilans&nbsp; →</a>{% endif %}
+      </div>
+      <div class="stats">
+        <article class="stat">
+          <div class="stat-top"><span>Chiffre d’affaires du jour</span><span class="stat-icon" aria-hidden="true">↗</span></div>
+          <strong class="stat-value">{{ dashboard.revenue_today|round(0)|int }} <small style="font-size:12px;letter-spacing:0">FCFA</small></strong>
+          <span class="stat-note">Commandes payées aujourd’hui</span>
+        </article>
+        <article class="stat">
+          <div class="stat-top"><span>Commandes payées</span><span class="stat-icon" aria-hidden="true">✓</span></div>
+          <strong class="stat-value">{{ dashboard.orders_today }}</strong>
+          <span class="stat-note">Depuis le début de la journée</span>
+        </article>
+        <article class="stat">
+          <div class="stat-top"><span>Articles à la carte</span><span class="stat-icon" aria-hidden="true">≡</span></div>
+          <strong class="stat-value">{{ dashboard.menu_count }}</strong>
+          <span class="stat-note">Produits enregistrés</span>
+        </article>
+        <article class="stat">
+          <div class="stat-top"><span>En rupture</span><span class="stat-icon" aria-hidden="true">!</span></div>
+          <strong class="stat-value">{{ dashboard.out_of_stock }}</strong>
+          <span class="stat-note">Articles avec un stock nul</span>
+        </article>
+      </div>
+    </section>
+
+    <div class="dashboard-columns">
+      <section class="panel" aria-labelledby="orders-title">
+        <div class="panel-title"><h2 id="orders-title">Commandes récentes</h2><a href="{{ url_for('orders.my_orders') }}">Tout voir&nbsp; →</a></div>
+        {% if dashboard.recent_orders %}
+          <table class="orders">
+            <thead><tr><th>Commande</th><th>Client</th><th>Total</th><th>Statut</th></tr></thead>
+            <tbody>
+              {% for order in dashboard.recent_orders %}
+              <tr>
+                <td><span class="order-id">#{{ order.id }}</span><br><span style="color:#858e87;font-size:10px">{{ order.created_at.strftime("%d/%m · %H:%M") }}</span></td>
+                <td>{{ order.user.name }}</td>
+                <td>{{ order.total|round(0)|int }} FCFA</td>
+                <td><span class="order-status{% if order.status == 'payee' %} paid{% endif %}">{{ order.status|replace('_', ' ')|title }}</span></td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        {% else %}
+          <div class="empty">Aucune commande enregistrée pour le moment.</div>
+        {% endif %}
+      </section>
+      <section class="panel" aria-labelledby="shortcuts-title">
+        <div class="panel-title"><h2 id="shortcuts-title">Accès rapides</h2></div>
+        <div class="actions">
+          <a class="action" href="{{ url_for('products.list_products') }}"><span class="action-icon" aria-hidden="true">≡</span><span><strong>Carte & produits</strong><small>Consulter les plats et leurs prix</small></span></a>
+          <a class="action" href="{{ url_for('products.movements') }}"><span class="action-icon" aria-hidden="true">↕</span><span><strong>Gestion des stocks</strong><small>Voir les entrées et sorties</small></span></a>
+          <a class="action" href="{{ url_for('orders.my_orders') }}"><span class="action-icon" aria-hidden="true">▤</span><span><strong>Suivi des commandes</strong><small>Consulter l’historique complet</small></span></a>
+          {% if current_user.role == "admin" %}<a class="action" href="{{ url_for('admin.list_users') }}"><span class="action-icon" aria-hidden="true">♙</span><span><strong>Équipe</strong><small>Gérer les comptes et les rôles</small></span></a>{% endif %}
         </div>
+      </section>
+    </div>
+  {% elif current_user.is_authenticated %}
+    <section class="welcome">
+      <div class="welcome-copy">
+        <div class="eyebrow">Bienvenue au restaurant</div>
+        <h1>Bonjour {{ current_user.name }}</h1>
+        <p>Découvrez notre carte et retrouvez vos commandes depuis votre espace personnel.</p>
+        <div class="public-actions"><a class="button-link" href="{{ url_for('products.list_products') }}">Découvrir la carte&nbsp; →</a><a class="button-link secondary" href="{{ url_for('orders.my_orders') }}">Mes commandes</a></div>
       </div>
-      <div class="portal-grid">
-        <a class="portal-card" href="{{ url_for('products.list_products') }}">
-          <span class="portal-card-icon" aria-hidden="true">
-            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 12 9 5 9-5M3 16l9 5 9-5"/></svg>
-          </span>
-          <h3>Produits</h3>
-          <p>Consultez les articles, les prix et les quantités disponibles.</p>
-          <span class="portal-card-arrow">Ouvrir les produits&nbsp; →</span>
-        </a>
-        <a class="portal-card" href="{{ url_for('orders.view_cart') }}">
-          <span class="portal-card-icon" aria-hidden="true">
-            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3h2l2.4 12.2a2 2 0 0 0 2 1.6h8.8a2 2 0 0 0 2-1.6L22 8H6"/><circle cx="10" cy="21" r="1"/><circle cx="18" cy="21" r="1"/></svg>
-          </span>
-          <h3>Mon panier</h3>
-          <p>Vérifiez votre sélection et passez à l’étape de paiement.</p>
-          <span class="portal-card-arrow">Voir le panier&nbsp; →</span>
-        </a>
-        <a class="portal-card" href="{{ url_for('orders.my_orders') }}">
-          <span class="portal-card-icon" aria-hidden="true">
-            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13"/><path d="M3 6h.01M3 12h.01M3 18h.01"/></svg>
-          </span>
-          <h3>Commandes</h3>
-          <p>Consultez l’historique et le statut des commandes.</p>
-          <span class="portal-card-arrow">Voir les commandes&nbsp; →</span>
-        </a>
-        {% if current_user.role in ["admin", "vendeur"] %}
-          <a class="portal-card" href="{{ url_for('products.movements') }}">
-            <span class="portal-card-icon" aria-hidden="true">
-              <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V5m0 14h16"/><path d="m7 15 4-4 3 2 5-6"/></svg>
-            </span>
-            <h3>Mouvements de stock</h3>
-            <p>Suivez les entrées et sorties enregistrées dans l’inventaire.</p>
-            <span class="portal-card-arrow">Consulter l’historique&nbsp; →</span>
-          </a>
-          <a class="portal-card" href="{{ url_for('whatsapp_agent.dashboard') }}">
-            <span class="portal-card-icon" aria-hidden="true">
-              <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8A8.5 8.5 0 0 1 8.7 3.9a8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8v.5Z"/></svg>
-            </span>
-            <h3>SAV WhatsApp</h3>
-            <p>Ouvrez les demandes clients et suivez le traitement des tickets.</p>
-            <span class="portal-card-arrow">Ouvrir le SAV&nbsp; →</span>
-          </a>
-        {% endif %}
-        {% if current_user.role == "admin" %}
-          <a class="portal-card" href="{{ url_for('admin.list_users') }}">
-            <span class="portal-card-icon" aria-hidden="true">
-              <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="10" cy="7" r="4"/><path d="M20 8v6m3-3h-6"/></svg>
-            </span>
-            <h3>Administration</h3>
-            <p>Gérez les utilisateurs et leurs rôles d’accès.</p>
-            <span class="portal-card-arrow">Gérer les utilisateurs&nbsp; →</span>
-          </a>
-        {% endif %}
-      </div>
+      <div class="welcome-mark" aria-hidden="true"><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 2v7a4 4 0 0 0 4 4h1v9"/><path d="M7 2v5M11 2v5M17 2v20M17 2c2 2 4 5 4 9h-4"/></svg></div>
     </section>
   {% else %}
-    <section class="portal-hero">
-      <div class="portal-hero-copy">
-        <div class="portal-kicker">Gestion Stock · Votre espace de travail</div>
-        <h1>Votre activité, plus simple à piloter.</h1>
-        <p>Accédez aux produits, aux commandes et au suivi de stock depuis une interface unique. Connectez-vous ou créez votre compte pour commencer.</p>
-        <div class="portal-public-actions">
-          <a class="portal-button portal-button-primary" href="{{ url_for('auth.login') }}">Se connecter&nbsp; →</a>
-          <a class="portal-button portal-button-secondary" href="{{ url_for('auth.register') }}">Créer un compte</a>
+    <div class="public">
+      <section class="welcome">
+        <div class="welcome-copy">
+          <div class="eyebrow">Votre restaurant, simplement</div>
+          <h1>Une bonne gestion,<br>un service aux petits soins.</h1>
+          <p>Retrouvez la carte, gérez les commandes et suivez votre activité dans un espace unique, pensé pour votre équipe et vos clients.</p>
+          <div class="public-actions"><a class="button-link" href="{{ url_for('auth.login') }}">Se connecter&nbsp; →</a><a class="button-link secondary" href="{{ url_for('auth.register') }}">Créer un compte</a></div>
         </div>
-      </div>
-      <div class="portal-hero-mark" aria-hidden="true">
-        <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
-          <path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 12 9 5 9-5"/><path d="m3 16 9 5 9-5"/>
-        </svg>
-      </div>
-    </section>
-    <p class="portal-footnote">Une fois connecté, vous retrouverez ici les accès rapides correspondant à votre compte.</p>
+        <div class="welcome-mark" aria-hidden="true"><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 2v7a4 4 0 0 0 4 4h1v9"/><path d="M7 2v5M11 2v5M17 2v20M17 2c2 2 4 5 4 9h-4"/></svg></div>
+      </section>
+    </div>
   {% endif %}
+
+  <section class="home-menu" aria-labelledby="home-menu-title">
+    <div class="section-head">
+      <div>
+        <h2 id="home-menu-title">À la carte</h2>
+        <p>Consultez les plats et articles disponibles, sans créer de compte.</p>
+      </div>
+      <a class="section-link" href="{{ url_for('products.list_products') }}">Voir toute la carte&nbsp; →</a>
+    </div>
+    {% if products %}
+      <div class="menu-grid">
+        {% for p in products %}
+          {% include "_product_card.html" %}
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="menu-empty">La carte sera bientôt disponible.</div>
+    {% endif %}
+  </section>
 </div>
 {% endblock %}
