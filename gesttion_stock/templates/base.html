@@ -38,6 +38,7 @@
     {% endif %}
     {% if current_user.role == "admin" %}
       <a href="{{ url_for('admin.list_users') }}" {% if request.endpoint == 'admin.list_users' %}aria-current="page"{% endif %}>Administration</a>
+      <a href="{{ url_for('admin.reports') }}" {% if request.endpoint == 'admin.reports' %}aria-current="page"{% endif %}>Bilans</a>
     {% endif %}
     <form method="post" action="{{ url_for('auth.logout') }}" style="display:inline;">
       <input type="hidden" name="csrf_token" value="{{ csrf_token }}">

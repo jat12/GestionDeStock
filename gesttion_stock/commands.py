@@ -1,8 +1,26 @@
 import click
 from flask import current_app
 from flask.cli import with_appcontext
+from sqlalchemy import inspect, text
+from sqlalchemy.schema import CreateColumn
+
 from extensions import db
-from models import User, ROLE_ADMIN
+from models import Product, User, ROLE_ADMIN
+
+
+def _ensure_product_image_columns():
+    with db.engine.begin() as connection:
+        existing_columns = {
+            column["name"] for column in inspect(connection).get_columns("products")
+        }
+        for column_name in ("image_data", "image_mimetype"):
+            if column_name in existing_columns:
+                continue
+            column = Product.__table__.columns[column_name]
+            definition = CreateColumn(column).compile(dialect=connection.dialect)
+            connection.execute(
+                text(f"ALTER TABLE products ADD COLUMN {definition}")
+            )
 
 
 @click.command("init-db")
@@ -10,6 +28,7 @@ from models import User, ROLE_ADMIN
 def init_db():
     """Initialise la base de données et crée un administrateur configuré."""
     db.create_all()
+    _ensure_product_image_columns()
 
     admin_email = current_app.config["ADMIN_EMAIL"].strip().lower()
     admin_password = current_app.config["ADMIN_PASSWORD"]

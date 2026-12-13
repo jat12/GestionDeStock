@@ -9,7 +9,7 @@ from admin import admin_bp
 from api import mobile_api_bp
 from auth import auth_bp
 from commands import init_db
-from config import Config
+from config import Config, MAX_PRODUCT_IMAGE_BYTES
 from extensions import db, login_manager
 from models import User
 from orders import orders_bp
@@ -32,6 +32,8 @@ def create_app():
 
     @app.before_request
     def protect_mutating_requests():
+        if request.endpoint == "products.add_product" and request.method == "POST":
+            request.max_content_length = MAX_PRODUCT_IMAGE_BYTES + 65536
         if request.method not in {"POST", "PUT", "PATCH", "DELETE"}:
             return None
         # Meta ne fournit pas de session CSRF ; la route webhook valide sa signature HMAC.

@@ -5,9 +5,16 @@
 <a href="{{ url_for('products.add_product') }}">Ajouter un produit</a>
 {% endif %}
 <table>
-  <tr><th>ID</th><th>SKU</th><th>Nom</th><th>Prix</th><th>Stock</th><th>Actions</th></tr>
+  <tr><th>Image</th><th>ID</th><th>SKU</th><th>Nom</th><th>Prix</th><th>Stock</th><th>Actions</th></tr>
   {% for p in products %}
   <tr>
+    <td>
+      {% if p.image_mimetype %}
+      <img src="{{ url_for('products.product_image', pid=p.id) }}" alt="Image de {{ p.name }}" width="64" height="64" style="object-fit:contain;">
+      {% else %}
+      —
+      {% endif %}
+    </td>
     <td>{{ p.id }}</td><td>{{ p.sku }}</td><td>{{ p.name }}</td>
     <td>{{ p.price }}</td><td>{{ p.stock }}</td>
     <td>

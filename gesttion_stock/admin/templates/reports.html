@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Bilans des ventes</h2>
+<p>Les bilans comptent uniquement les commandes payées. Les périodes suivent la date de création des commandes (UTC).</p>
+
+{% for report in reports %}
+<section>
+  <h3>{{ report.title }}</h3>
+  <p>Du {{ report.start.strftime("%d/%m/%Y") }} au {{ report.end.strftime("%d/%m/%Y") }}</p>
+  <ul>
+    <li>Chiffre d’affaires : {{ report.revenue|round(0)|int }} FCFA</li>
+    <li>Commandes payées : {{ report.order_count }}</li>
+    <li>Unités vendues : {{ report.units_sold }}</li>
+  </ul>
+  <h4>Meilleures ventes</h4>
+  {% if report.top_products %}
+  <table>
+    <tr><th>SKU</th><th>Produit</th><th>Unités</th><th>Ventes</th></tr>
+    {% for product in report.top_products %}
+    <tr>
+      <td>{{ product.sku }}</td>
+      <td>{{ product.name }}</td>
+      <td>{{ product.quantity }}</td>
+      <td>{{ product.revenue|round(0)|int }} FCFA</td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% else %}
+  <p>Aucune vente sur cette période.</p>
+  {% endif %}
+</section>
+{% endfor %}
+{% endblock %}

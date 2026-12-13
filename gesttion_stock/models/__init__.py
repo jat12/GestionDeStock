@@ -1,6 +1,7 @@
 from datetime import datetime
 
 from flask_login import UserMixin
+from sqlalchemy.orm import deferred
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from extensions import db
@@ -37,6 +38,8 @@ class Product(db.Model):
     name = db.Column(db.String(200), nullable=False)
     price = db.Column(db.Float, nullable=False, default=0)
     stock = db.Column(db.Integer, nullable=False, default=0)
+    image_data = deferred(db.Column(db.LargeBinary, nullable=True))
+    image_mimetype = db.Column(db.String(30), nullable=True)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
 
     movements = db.relationship("StockMovement", back_populates="product", lazy=True)

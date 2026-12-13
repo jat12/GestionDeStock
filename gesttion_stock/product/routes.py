@@ -1,7 +1,10 @@
-from flask import flash, redirect, render_template, request, url_for
+from io import BytesIO
+
+from flask import abort, flash, redirect, render_template, request, send_file, url_for
 from flask_login import current_user, login_required
 from sqlalchemy.exc import IntegrityError
 
+from config import MAX_PRODUCT_IMAGE_BYTES
 from extensions import db
 from models import Product, ROLE_ADMIN, ROLE_VENDEUR, StockMovement
 
@@ -10,6 +13,35 @@ from . import products_bp
 
 def is_manager():
     return current_user.is_authenticated and current_user.role in [ROLE_VENDEUR, ROLE_ADMIN]
+
+
+def _read_product_image():
+    image = request.files.get("image")
+    if not image or not image.filename:
+        return None, None
+
+    image_data = image.stream.read(MAX_PRODUCT_IMAGE_BYTES + 1)
+    if not image_data:
+        raise ValueError("Le fichier image est vide")
+    if len(image_data) > MAX_PRODUCT_IMAGE_BYTES:
+        raise ValueError("L’image ne doit pas dépasser 2 Mo")
+
+    signatures = (
+        (b"\x89PNG\r\n\x1a\n", "image/png"),
+        (b"\xff\xd8\xff", "image/jpeg"),
+        (b"GIF87a", "image/gif"),
+        (b"GIF89a", "image/gif"),
+    )
+    for signature, mimetype in signatures:
+        if image_data.startswith(signature):
+            return image_data, mimetype
+    if (
+        len(image_data) >= 12
+        and image_data[:4] == b"RIFF"
+        and image_data[8:12] == b"WEBP"
+    ):
+        return image_data, "image/webp"
+    raise ValueError("Format d’image invalide (PNG, JPEG, GIF ou WebP requis)")
 
 
 @products_bp.route("/products")
@@ -44,7 +76,20 @@ def add_product():
         if Product.query.filter_by(sku=sku).first():
             flash("Ce SKU existe déjà", "danger")
             return render_template("product_form.html")
-        product = Product(sku=sku, name=name, price=price, stock=stock)
+        try:
+            image_data, image_mimetype = _read_product_image()
+        except ValueError as error:
+            flash(str(error), "danger")
+            return render_template("product_form.html")
+
+        product = Product(
+            sku=sku,
+            name=name,
+            price=price,
+            stock=stock,
+            image_data=image_data,
+            image_mimetype=image_mimetype,
+        )
         db.session.add(product)
         # Le stock initial est aussi enregistré pour conserver un historique cohérent.
         db.session.add(
@@ -59,6 +104,21 @@ def add_product():
         return redirect(url_for("products.list_products"))
 
     return render_template("product_form.html")
+
+
+@products_bp.route("/products/<int:pid>/image")
+@login_required
+def product_image(pid):
+    product = Product.query.get_or_404(pid)
+    if not product.image_mimetype:
+        abort(404)
+    response = send_file(
+        BytesIO(product.image_data),
+        mimetype=product.image_mimetype,
+        download_name=f"product-{product.id}",
+    )
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    return response
 
 
 @products_bp.route("/products/<int:pid>/delete", methods=["POST"])

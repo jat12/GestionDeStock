@@ -46,6 +46,19 @@ Vercel n’est pas persistant : l’agent WhatsApp, qui stocke ses données dans
 SQLite, nécessite un stockage externe ou un hébergement avec volume persistant
 pour conserver les tickets entre les exécutions.
 
+Après la mise à jour, exécutez une fois `.venv/bin/flask --app app init-db` avec
+la configuration de la base de production pour ajouter les colonnes d’image à
+une base existante. Les images des produits sont stockées dans la base
+principale, pas dans le système de fichiers du serveur.
+
+## Images et bilans
+
+Lors de l’ajout d’un produit, les rôles vendeur et admin peuvent téléverser une
+image PNG, JPEG, GIF ou WebP de 2 Mo maximum. Les bilans accessibles via
+**Bilans** sont réservés aux administrateurs et présentent les ventes de la
+semaine, du mois et de l’année en cours (commandes payées, chiffre d’affaires,
+unités vendues et meilleurs produits).
+
 ## Configuration WhatsApp Cloud API
 
 1. Créer une application Meta avec le produit WhatsApp : https://developers.facebook.com/

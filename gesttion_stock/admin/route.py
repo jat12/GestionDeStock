@@ -1,13 +1,69 @@
+from datetime import datetime, timedelta, timezone
+
 from flask import render_template, request, redirect, url_for, flash
 from flask_login import login_required, current_user
+from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
+
 from extensions import db
-from models import User, ROLE_ADMIN, ROLE_CLIENT, ROLE_VENDEUR
+from models import (
+    Order,
+    OrderItem,
+    Product,
+    ROLE_ADMIN,
+    ROLE_CLIENT,
+    ROLE_VENDEUR,
+    User,
+)
 from . import admin_bp
 
 
 def is_admin():
     return current_user.is_authenticated and current_user.role == ROLE_ADMIN
+
+
+def _summarize_period(title, start, end):
+    filters = (
+        Order.status == "payee",
+        Order.created_at >= start,
+        Order.created_at <= end,
+    )
+    revenue = (
+        db.session.query(func.coalesce(func.sum(Order.total), 0))
+        .filter(*filters)
+        .scalar()
+    )
+    order_count = Order.query.filter(*filters).count()
+    units_sold = (
+        db.session.query(func.coalesce(func.sum(OrderItem.quantity), 0))
+        .join(Order, Order.id == OrderItem.order_id)
+        .filter(*filters)
+        .scalar()
+    )
+    top_products = (
+        db.session.query(
+            Product.sku,
+            Product.name,
+            func.sum(OrderItem.quantity).label("quantity"),
+            func.sum(OrderItem.quantity * OrderItem.unit_price).label("revenue"),
+        )
+        .join(OrderItem, OrderItem.product_id == Product.id)
+        .join(Order, Order.id == OrderItem.order_id)
+        .filter(*filters)
+        .group_by(Product.id, Product.sku, Product.name)
+        .order_by(func.sum(OrderItem.quantity).desc())
+        .limit(5)
+        .all()
+    )
+    return {
+        "title": title,
+        "start": start,
+        "end": end,
+        "revenue": float(revenue or 0),
+        "order_count": order_count,
+        "units_sold": int(units_sold or 0),
+        "top_products": top_products,
+    }
 
 
 @admin_bp.route("/admin/users")
@@ -18,6 +74,35 @@ def list_users():
         return redirect(url_for("index"))
     users = User.query.all()
     return render_template("users.html", users=users)
+
+
+@admin_bp.route("/admin/reports")
+@login_required
+def reports():
+    if not is_admin():
+        flash("Accès refusé", "danger")
+        return redirect(url_for("index"))
+
+    now = datetime.now(timezone.utc).replace(tzinfo=None)
+    week_start = datetime.combine(
+        now.date() - timedelta(days=now.weekday()),
+        datetime.min.time(),
+    )
+    month_start = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+    year_start = now.replace(
+        month=1,
+        day=1,
+        hour=0,
+        minute=0,
+        second=0,
+        microsecond=0,
+    )
+    reports = [
+        _summarize_period("Semaine en cours", week_start, now),
+        _summarize_period("Mois en cours", month_start, now),
+        _summarize_period("Année en cours", year_start, now),
+    ]
+    return render_template("reports.html", reports=reports)
 
 
 @admin_bp.route("/admin/users/<int:uid>/promote/<role>", methods=["POST"])

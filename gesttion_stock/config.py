@@ -3,6 +3,7 @@ import secrets
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent
+MAX_PRODUCT_IMAGE_BYTES = 2 * 1024 * 1024
 
 
 def _required_production_value(name):
